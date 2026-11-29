@@ -4,6 +4,7 @@ import { createBrowserRouter, Navigate } from "react-router-dom";
 const AuthLayout = React.lazy(() => import("../components/layout/AuthLayout"));
 const Register = React.lazy(() => import("../pages/page/auth/Register"));
 const SignIn = React.lazy(() => import("../pages/page/auth/SignIn"));
+const PortalSelect = React.lazy(() => import("../pages/page/auth/PortalSelect"));
 
 const RegisterCard = React.lazy(
   () => import("../pages/page/auth/RegisterCard")
@@ -135,6 +136,15 @@ export const mainRouter = createBrowserRouter([
       {
         index: true,
         path: "login",
+        element: (
+          <Suspense fallback={<LoadingScreen />}>
+            <PortalSelect />
+          </Suspense>
+        ),
+      },
+      {
+        index: true,
+        path: "admin-login",
         element: (
           <Suspense fallback={<LoadingScreen />}>
             <SignIn />

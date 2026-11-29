@@ -3,6 +3,7 @@ import Button from "../../../components/reUse/Button";
 import Input from "../../../components/reUse/Input";
 import { FaGoogle } from "react-icons/fa6";
 import { Link, useNavigate } from "react-router-dom";
+import { BookOpen, ArrowLeft } from "lucide-react";
 import { useDispatch } from "react-redux";
 import ClipLoader from "react-spinners/ClipLoader";
 
@@ -56,7 +57,7 @@ const SwitchLogin = () => {
           }
         }
       })
-      .then(() => {});
+      .then(() => { });
   };
 
   const handleSubmitToken = () => {
@@ -87,7 +88,7 @@ const SwitchLogin = () => {
           }
         }
       })
-      .then(() => {});
+      .then(() => { });
   };
 
   return (
@@ -98,11 +99,14 @@ const SwitchLogin = () => {
           <img className="mb-5 w-56 h-28 object-contain" src={logo} />{" "}
         </Link>
 
-        <div className="text-[26px] font-bold mb-3 text-blue-900">
-          Welcome Back
+        <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#1d5bd6] text-white shadow-sm">
+          <BookOpen className="h-7 w-7" />
         </div>
-        <div className="text-[14px] -mt-3 w-[70%] leading-tight">
-          Sign in as Teacher/Staff to continue your Experience.
+        <div className="text-[26px] !text-blue-950 font-bold mb-2 text-[#0f172a]">
+          Teacher Portal
+        </div>
+        <div className="text-[14px] text-slate-500 w-[80%] leading-tight">
+          Sign in as Teacher/Staff to continue your experience.
         </div>
       </div>
 
@@ -122,9 +126,16 @@ const SwitchLogin = () => {
       </div> */}
       {!token ? (
         <div
-          className="rounded-md bg-white transition-all duration-300 min-h-[200px] w-[80%] md:w-[500px] border p-4"
-          // onSubmit={handleSubmit}
+          className="rounded-2xl bg-white transition-all duration-300 min-h-[200px] w-full max-w-[480px] border-2 border-[#93c5fd] shadow-sm p-6"
+        // onSubmit={handleSubmit}
         >
+          <Link
+            to="/auth/login"
+            className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-[#dbeafe] px-3.5 py-1.5 text-xs font-semibold text-[#1e40af] hover:bg-[#c7dffe] transition-colors"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            All portals
+          </Link>
           <Input
             placeholder="Email"
             className="w-[97%]"
@@ -166,9 +177,16 @@ const SwitchLogin = () => {
         </div>
       ) : (
         <div
-          className="rounded-md transition-all duration-300 bg-white min-h-[100px] w-[80%] md:w-[500px] border p-4"
-          // onSubmit={handleSubmit}
+          className="rounded-2xl transition-all duration-300 bg-white min-h-[100px] w-full max-w-[480px] border-2 border-[#93c5fd] shadow-sm p-6"
+        // onSubmit={handleSubmit}
         >
+          <Link
+            to="/auth/login"
+            className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-[#dbeafe] px-3.5 py-1.5 text-xs font-semibold text-[#1e40af] hover:bg-[#c7dffe] transition-colors"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            All portals
+          </Link>
           <PasswordInput
             placeholder="EnrollmentID"
             className="w-[97%]"
@@ -185,7 +203,7 @@ const SwitchLogin = () => {
           <div>
             <Button
               name={loading ? "Loading..." : "Teacher Login with EnrollmentID"}
-              className="w-[97%] !text-[16px bg-blue-950 text-white h-14 hover:bg-blue-800 transition-all duration-300"
+              className="w-[97%] !text-[16px] bg-[#1d5bd6] text-white h-14 rounded-xl hover:bg-[#1e40af] transition-all duration-300"
               type="submit"
               onClick={handleSubmitToken}
               icon={loading && <ClipLoader color="white" size={18} />}

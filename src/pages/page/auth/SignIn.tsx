@@ -4,6 +4,7 @@ import Input from "../../../components/reUse/Input";
 import google from "../../../assets/socials/google_logosvg.svg";
 import { FaGoogle } from "react-icons/fa6";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { ShieldCheck, ArrowLeft } from "lucide-react";
 import { useDispatch } from "react-redux";
 import ClipLoader from "react-spinners/ClipLoader";
 import { jwtDecode } from "jwt-decode";
@@ -82,19 +83,28 @@ const SignIn = () => {
         <Link to="/">
           <img className="mb-5 w-56 h-28 object-contain" src={logo} />{" "}
         </Link>{" "}
-        <div className="text-[26px] font-bold mb-3 text-blue-900">
-          Welcome Back
+        <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#dc143c] text-white shadow-sm">
+          <ShieldCheck className="h-7 w-7" />
         </div>
-        <div className="text-[14px] -mt-4">
-          {" "}
-          Sign in now to continue your Experience.
+        <div className="text-[26px] !text-blue-950 font-bold mb-2 text-[#0f172a]">
+          Admin Portal
+        </div>
+        <div className="text-[14px] text-slate-500">
+          Sign in with your school admin credentials to continue.
         </div>
       </div>
 
       <div
-        className="rounded-md bg-white min-h-[300px] w-[80%] md:w-[500px] border  p-4"
-        // onSubmit={handleSubmit}
+        className="rounded-2xl bg-white min-h-[300px] w-full max-w-[480px] border-2 border-[#fda4af] shadow-sm p-6"
+      // onSubmit={handleSubmit}
       >
+        <Link
+          to="/auth/login"
+          className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-[#fde2e6] px-3.5 py-1.5 text-xs font-semibold text-[#9f1239] hover:bg-[#fbd0d7] transition-colors"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          All portals
+        </Link>
         <Input
           placeholder="Email"
           className="w-[97%]"
@@ -121,7 +131,7 @@ const SignIn = () => {
         <div>
           <Button
             name={loading ? "Loading..." : "Login"}
-            className="w-[97%] bg-blue-900 text-white h-14 hover:bg-blue-800 transition-all duration-300"
+            className="w-[97%] bg-[#dc143c] text-white h-14 rounded-xl hover:bg-[#be123c] transition-all duration-300"
             type="submit"
             onClick={handleSubmit}
             icon={loading && <ClipLoader color="white" size={18} />}
@@ -133,16 +143,16 @@ const SignIn = () => {
               to="/auth/student-login"
               className="hover:bg-blue-50 hover:scale-105 flex-1 transition-all duration-300 border px-5 py-3 rounded-md text-center"
             >
-              <div className="text-[13px] ml-2 font-bold cursor-pointer">
-                Switch to Student Login
+              <div className="text-[16px] !text-blue-950 ml-2 font-bold cursor-pointer">
+                Student Login
               </div>
             </Link>
             <Link
               to="/auth/switch-login"
               className="hover:bg-blue-50 hover:scale-105 transition-all duration-300 border px-5 py-3 rounded-md text-center flex-1"
             >
-              <div className="text-[13px] ml-2 font-bold cursor-pointer">
-                Switch to Teacher Login
+              <div className="text-[16px] !text-blue-950 ml-2 font-bold cursor-pointer">
+                Teacher Login
               </div>
             </Link>
           </div>
