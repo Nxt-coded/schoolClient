@@ -172,12 +172,10 @@ const SmallPiece: FC<iProps> = ({ log, name, but, propName }) => {
             dispatch(logoutState());
             dispatch(displayUserStatus(null));
             handleMenu();
-            const timer = setTimeout(() => {
-              window.location.reload();
-              navigate("/");
-              clearTimeout(timer);
-              localStorage.clear();
-            }, 200);
+            localStorage.clear();
+            sessionStorage.clear();
+            navigate("/auth/login", { replace: true });
+            window.location.replace("/auth/login");
           }}
         >
           <div>Log-out</div>
