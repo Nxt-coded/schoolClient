@@ -292,7 +292,6 @@ export const adminRouter = createBrowserRouter([
                 ),
               },
               {
-                index: true,
                 path: "dashboard",
                 element: (
                   <Suspense fallback={<LoadingScreen />}>

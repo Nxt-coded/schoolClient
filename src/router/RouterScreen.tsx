@@ -16,6 +16,26 @@ const RouterScreen = () => {
 
   const [state, setState] = useState<any>({} || "" || 0);
   const [loadingState, setLoadingState] = useState<boolean>(false);
+  const activeRouter =
+    state?.status === "school-admin"
+      ? adminRouter
+      : state?.status === "school-teacher"
+        ? teacherRouter
+        : state?.status === "school-student"
+          ? studentRouter
+          : null;
+
+  useEffect(() => {
+    if (!activeRouter) return;
+
+    const currentLocation = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    const routerLocation = activeRouter.state.location;
+    const activeLocation = `${routerLocation.pathname}${routerLocation.search}${routerLocation.hash}`;
+
+    if (activeLocation !== currentLocation) {
+      void activeRouter.navigate(currentLocation, { replace: true });
+    }
+  }, [activeRouter]);
 
   useEffect(() => {
     let timer = setTimeout(() => {
@@ -65,18 +85,8 @@ const RouterScreen = () => {
 
   return (
     <div>
-      {state?.status === "school-admin" ? (
-        <div>
-          <RouterProvider router={adminRouter} />
-        </div>
-      ) : state?.status === "school-teacher" ? (
-        <div>
-          <RouterProvider router={teacherRouter} />
-        </div>
-      ) : state?.status === "school-student" ? (
-        <div>
-          <RouterProvider router={studentRouter} />
-        </div>
+      {activeRouter ? (
+        <RouterProvider router={activeRouter} />
       ) : (
         <div>
           {loadingState && (
