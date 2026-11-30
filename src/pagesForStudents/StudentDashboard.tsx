@@ -173,16 +173,24 @@ const StudentDashboard = () => {
               <MakeActiveClass />
             </div> */}
           </div>
-          <div className=" gap-6 font-medium cursor-pointer text-[12px] mb-10 bg-blue-950 leading-tight text-white px-6 py-4  rounded-md  text-center">
-            <MakeActiveClass />
+          <div className="mb-10 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Link
+              to="/my-classroom-test-exam"
+              className="flex flex-col min-h-[48px] items-center justify-center rounded-md bg-red-500 px-6 py-4 text-center text-[16px] font-medium leading-tight text-white transition-colors hover:bg-red-600"
+            >
+              <p>Test and Examination</p>
+              <p className="text-[12px]"> (Quick way to get your Examinations)</p>
+            </Link>
+            <div className="flex min-h-[48px] items-center justify-center rounded-md bg-blue-950 px-6 py-4 text-center text-[12px] font-medium leading-tight text-white">
+              <MakeActiveClass />
+            </div>
           </div>
 
           <div className="flex gap-5 text-[12px]">
             <div>
               <p
-                className={`capitalize font-medium ${
-                  isTermResultApproved ? "text-red-500" : "text-blue-950"
-                }`}
+                className={`capitalize font-medium ${isTermResultApproved ? "text-red-500" : "text-blue-950"
+                  }`}
               >
                 {isTermResultApproved ? (
                   <p>
@@ -214,9 +222,8 @@ const StudentDashboard = () => {
             </div>
             <div>
               <p
-                className={`capitalize font-medium ${
-                  isMidResultApproved ? "text-red-500" : "text-blue-950"
-                }`}
+                className={`capitalize font-medium ${isMidResultApproved ? "text-red-500" : "text-blue-950"
+                  }`}
               >
                 {isMidResultApproved ? (
                   <p>
