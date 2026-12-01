@@ -114,41 +114,29 @@ const CreateExamination = () => {
                   <p className="mb-2 font-semibold">Important rules</p>
                   <ul className="mb-4 list-disc space-y-1 pl-5">
                     <li>
-                      Start every question at the far left with its number,
-                      followed by a period and a space: <code>1. </code>.
-                      Do not indent it with spaces or tabs.
+                      Number questions like <code>1.</code>, <code>1)</code>{" "}
+                      or <code>(1)</code>. Typed numbers and Word's automatic
+                      numbered lists both work.
                     </li>
                     <li>
-                      Type the number yourself. Do not use Word bullets,
-                      automatic numbered lists, or bullet symbols for question
-                      numbers.
-                    </li>
-                    <li>
-                      Put each question, option, and answer on its own line.
-                      Leave a blank line between questions if you want.
-                    </li>
-                    <li>
-                      Write question options with a letter, period, and space:
-                      <code> A. option text</code>. Use labels A through E;
-                      do not write options as <code>A)</code> or use bullets.
+                      Label options <code>A.</code>, <code>A)</code>,{" "}
+                      <code>(a)</code> or use Word bullets. Options can be on
+                      separate lines or on one line (e.g.{" "}
+                      <code>A. at  B. to  C. for  D. with</code>).
                     </li>
                     <li>
                       Include at least two non-empty options for every
-                      question.
+                      question (A to E).
                     </li>
                     <li>
-                      Add a non-empty answer on its own line starting exactly
-                      with <code>Answer:</code>. Use the full text of the
-                      correct option, as in the example.
+                      End each question with an answer line, e.g.{" "}
+                      <code>Answer: to</code> or <code>Answer: B</code>. The
+                      option text or its letter both work.
                     </li>
                     <li>
-                      Do not end the question text with a period or comma, and
-                      do not include parentheses <code>( )</code> in question
-                      text.
-                    </li>
-                    <li>
-                      Do not add explanations or extra lines after an answer;
-                      they may be read as part of the next option.
+                      If an answer doesn't match any option, the upload is
+                      stopped and the question number is shown so you can fix
+                      it.
                     </li>
                   </ul>
                   <p className="mb-2">

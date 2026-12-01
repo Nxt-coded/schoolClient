@@ -453,13 +453,35 @@ const QuizSetupScreen = () => {
                 <div className="flex">
                   {!examination?.exam?.randomize ? (
                     <button
-                      className="cursor-pointer font-semibold text-[12px] mt-2 bg-red-500 text-white px-4 py-1 rounded-md"
+                      disabled={tExamRand}
+                      className="cursor-pointer font-semibold text-[12px] mt-2 bg-red-500 text-white px-4 py-1 rounded-md disabled:opacity-70"
                       onClick={() => {
+                        if (!examination?.exam?._id) return;
                         setTExamRand(true);
-                        randomizeStartExam(examination?.exam?._id)
-                          .then(() => {
-                            examMutate(`api/view-subject-exam/${subjectID}`);
-                            setTExamRand(false);
+                        randomizeStartExam(examination.exam._id)
+                          .then(async (res) => {
+                            await examMutate(
+                              (prev: any) =>
+                                prev
+                                  ? {
+                                      ...prev,
+                                      exam: res?.data ?? {
+                                        ...prev.exam,
+                                        randomize: true,
+                                      },
+                                    }
+                                  : prev,
+                              { revalidate: true }
+                            );
+                            await mutate(`api/view-exam/${examination.exam._id}`);
+                            toast.success("Question randomization started");
+                          })
+                          .catch((error) => {
+                            console.error(
+                              "Failed to start question randomization:",
+                              error
+                            );
+                            toast.error("Failed to start question randomization");
                           })
                           .finally(() => {
                             setTExamRand(false);
@@ -467,29 +489,59 @@ const QuizSetupScreen = () => {
                       }}
                     >
                       {tExamRand ? (
-                        <span className="flex items-center">
-                          <FaSpinner className="animate-spin " /> Randomizating
-                          Question
+                        <span className="flex items-center gap-1.5">
+                          <FaSpinner className="animate-spin" /> Randomizing
+                          Questions
                         </span>
                       ) : (
-                        <span>Click to Stop Randomization of Question</span>
+                        <span>Click to Start Randomization of Questions</span>
                       )}
                     </button>
                   ) : (
                     <button
+                      disabled={tExamRand}
                       onClick={() => {
+                        if (!examination?.exam?._id) return;
                         setTExamRand(true);
-                        randomizeStopExam(examination?.exam?._id)
-                          ?.then(() => {
-                            examMutate(`api/view-subject-exam/${subjectID}`);
+                        randomizeStopExam(examination.exam._id)
+                          .then(async (res) => {
+                            await examMutate(
+                              (prev: any) =>
+                                prev
+                                  ? {
+                                      ...prev,
+                                      exam: res?.data ?? {
+                                        ...prev.exam,
+                                        randomize: false,
+                                      },
+                                    }
+                                  : prev,
+                              { revalidate: true }
+                            );
+                            await mutate(`api/view-exam/${examination.exam._id}`);
+                            toast.success("Question randomization stopped");
+                          })
+                          .catch((error) => {
+                            console.error(
+                              "Failed to stop question randomization:",
+                              error
+                            );
+                            toast.error("Failed to stop question randomization");
                           })
                           .finally(() => {
                             setTExamRand(false);
                           });
                       }}
-                      className="cursor-pointer font-semibold text-[12px] mt-2 bg-neutral-900 text-white px-4 py-1 rounded-md"
+                      className="cursor-pointer font-semibold text-[12px] mt-2 bg-neutral-900 text-white px-4 py-1 rounded-md disabled:opacity-70"
                     >
-                      Click to Start Randomization of Question
+                      {tExamRand ? (
+                        <span className="flex items-center gap-1.5">
+                          <FaSpinner className="animate-spin" /> Stopping
+                          Randomization
+                        </span>
+                      ) : (
+                        <span>Click to Stop Randomization of Questions</span>
+                      )}
                     </button>
                   )}
                 </div>
@@ -854,13 +906,24 @@ const QuizSetupScreen = () => {
                 <div className="flex">
                   {!midTest?.randomize ? (
                     <button
-                      className="cursor-pointer font-semibold text-[12px] mt-2 bg-red-500 text-white px-4 py-1 rounded-md"
+                      disabled={tMidRand}
+                      className="cursor-pointer font-semibold text-[12px] mt-2 bg-red-500 text-white px-4 py-1 rounded-md disabled:opacity-70"
                       onClick={() => {
+                        if (!midTest?._id) return;
                         setTMidRand(true);
-                        randomizeStartMidTest(midTest?._id)
-                          .then(() => {
-                            mutate(`api/view-subject-mid-test/${subjectID}`);
-                            setTMidRand(false);
+                        randomizeStartMidTest(midTest._id)
+                          .then(async () => {
+                            await mutate(
+                              `api/view-subject-mid-test/${subjectID}`
+                            );
+                            toast.success("Question randomization started");
+                          })
+                          .catch((error) => {
+                            console.error(
+                              "Failed to start question randomization:",
+                              error
+                            );
+                            toast.error("Failed to start question randomization");
                           })
                           .finally(() => {
                             setTMidRand(false);
@@ -868,29 +931,48 @@ const QuizSetupScreen = () => {
                       }}
                     >
                       {tMidRand ? (
-                        <span className="flex items-center">
-                          <FaSpinner className="animate-spin " /> Randomizating
-                          Question
+                        <span className="flex items-center gap-1.5">
+                          <FaSpinner className="animate-spin" /> Randomizing
+                          Questions
                         </span>
                       ) : (
-                        <span>Click to Stop Randomization of Question</span>
+                        <span>Click to Start Randomization of Questions</span>
                       )}
                     </button>
                   ) : (
                     <button
+                      disabled={tMidRand}
                       onClick={() => {
+                        if (!midTest?._id) return;
                         setTMidRand(true);
-                        randomizeStopMidTest(midTest?._id)
-                          ?.then(() => {
-                            mutate(`api/view-subject-mid-test/${subjectID}`);
+                        randomizeStopMidTest(midTest._id)
+                          .then(async () => {
+                            await mutate(
+                              `api/view-subject-mid-test/${subjectID}`
+                            );
+                            toast.success("Question randomization stopped");
+                          })
+                          .catch((error) => {
+                            console.error(
+                              "Failed to stop question randomization:",
+                              error
+                            );
+                            toast.error("Failed to stop question randomization");
                           })
                           .finally(() => {
                             setTMidRand(false);
                           });
                       }}
-                      className="cursor-pointer font-semibold text-[12px] mt-2 bg-neutral-900 text-white px-4 py-1 rounded-md"
+                      className="cursor-pointer font-semibold text-[12px] mt-2 bg-neutral-900 text-white px-4 py-1 rounded-md disabled:opacity-70"
                     >
-                      Click to Start Randomization of Question
+                      {tMidRand ? (
+                        <span className="flex items-center gap-1.5">
+                          <FaSpinner className="animate-spin" /> Stopping
+                          Randomization
+                        </span>
+                      ) : (
+                        <span>Click to Stop Randomization of Questions</span>
+                      )}
                     </button>
                   )}
                 </div>

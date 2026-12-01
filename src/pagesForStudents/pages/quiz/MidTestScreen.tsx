@@ -18,6 +18,8 @@ import { useAssessmentProtection } from "../../hooks/useAssessmentProtection";
 interface MidTestQuestion {
   answer?: unknown;
   question?: unknown;
+  passage?: string;
+  sectionContext?: string;
   options?: unknown[];
   images?: string[];
 }
@@ -60,6 +62,7 @@ interface MidTestSubmission {
 interface MidTestSession {
   state?: Record<number, string>;
   started?: boolean;
+  randomize?: boolean;
   timeUp?: boolean;
   offlineAtDeadline?: boolean;
   questions?: MidTestQuestion[];
@@ -112,6 +115,8 @@ const MidTestScreen = () => {
   const [sessionLoaded, setSessionLoaded] = useState(false);
   const [readQuestion, setReadQuestion] = useState<MidTestQuestion[]>([]);
   const [questionOrder, setQuestionOrder] = useState<number[] | null>(null);
+  const [questionOrderRandomize, setQuestionOrderRandomize] =
+    useState<boolean | null>(null);
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [pendingSubmission, setPendingSubmission] =
@@ -191,19 +196,22 @@ const MidTestScreen = () => {
       setActivate(Boolean(session.started));
       setTimeUp(Boolean(session.timeUp));
       setOfflineAtDeadline(Boolean(session.offlineAtDeadline));
-      const restoredQuestions = Array.isArray(session.questions)
-        ? session.questions
-        : [];
+      const savedRandomize = session.randomize;
+      const settingMatches =
+        typeof savedRandomize === "boolean" &&
+        savedRandomize === Boolean(activeQuizData?.randomize);
+      const restoredQuestions =
+        settingMatches && Array.isArray(session.questions)
+          ? session.questions
+          : [];
       setReadQuestion(restoredQuestions);
       setQuestionOrder(
         Array.isArray(session.questionOrder) ? session.questionOrder : null
       );
-      setCurrentQuestion(
-        Math.min(
-          Math.max(0, session.currentQuestion || 0),
-          Math.max(0, restoredQuestions.length - 1)
-        )
+      setQuestionOrderRandomize(
+        typeof savedRandomize === "boolean" ? savedRandomize : null
       );
+      setCurrentQuestion(Math.max(0, session.currentQuestion || 0));
       setAnswers(session.answers || {});
       setPendingSubmission(session.pendingSubmission || null);
       setSessionLoaded(true);
@@ -212,35 +220,100 @@ const MidTestScreen = () => {
       toast.error("Saved test progress could not be restored");
       setSessionLoaded(true);
     }
-  }, [studentID, midTestID, sessionKey]);
+  }, [activeQuizData?.randomize, studentID, midTestID, sessionKey]);
 
   useEffect(() => {
-    if (
-      !sessionLoaded ||
-      readQuestion.length ||
-      !activeQuizData?.quiz?.question?.length
-    ) {
+    if (!sessionLoaded || !activeQuizData?.quiz?.question?.length) {
       return;
     }
+    const shouldRandomize = Boolean(activeQuizData.randomize);
     const sourceQuestions = activeQuizData.quiz.question;
-    const order =
-      questionOrder?.length === sourceQuestions.length
-        ? questionOrder
-        : activeQuizData.randomize
-          ? sourceQuestions.map((_, index) => index)
-          : lodash.shuffle(sourceQuestions.map((_, index) => index));
+    const hasValidOrder =
+      Array.isArray(questionOrder) &&
+      questionOrder.length === sourceQuestions.length;
+    const isSequentialOrder =
+      hasValidOrder &&
+      questionOrder!.every((sourceIdx, idx) => sourceIdx === idx);
+    const orderSettingMatches =
+      questionOrderRandomize === shouldRandomize &&
+      (shouldRandomize || !hasValidOrder || isSequentialOrder);
+    if (readQuestion.length && orderSettingMatches) return;
+
+    const canReuseOrder = orderSettingMatches && hasValidOrder;
+    const order = canReuseOrder
+      ? questionOrder!
+      : shouldRandomize
+        ? lodash.shuffle(sourceQuestions.map((_, index) => index))
+        : sourceQuestions.map((_, index) => index);
     const questions = order
       .map((index) => sourceQuestions[index])
       .filter((question): question is MidTestQuestion => Boolean(question));
+
+    if (!canReuseOrder && hasValidOrder && questionOrder) {
+      const sourceToNewIndex = new Map<number, number>();
+      order.forEach((sourceIdx, newIdx) => {
+        sourceToNewIndex.set(sourceIdx, newIdx);
+      });
+
+      const remappedAnswers: Record<number, number> = {};
+      Object.entries(answers).forEach(([k, v]) => {
+        const oldIdx = Number(k);
+        const sourceIdx = questionOrder[oldIdx];
+        const newIdx =
+          sourceIdx !== undefined ? sourceToNewIndex.get(sourceIdx) : undefined;
+        if (newIdx !== undefined && v !== undefined) {
+          remappedAnswers[newIdx] = v;
+        }
+      });
+
+      const remappedState: Record<number, string> = {};
+      Object.entries(state).forEach(([k, v]) => {
+        const oldIdx = Number(k);
+        const sourceIdx = questionOrder[oldIdx];
+        const newIdx =
+          sourceIdx !== undefined ? sourceToNewIndex.get(sourceIdx) : undefined;
+        if (newIdx !== undefined && v !== undefined) {
+          remappedState[newIdx] = v;
+        }
+      });
+
+      const hasAnyAnswers = Object.keys(remappedAnswers).length > 0;
+      const oldSourceIdx = questionOrder[currentQuestion];
+      const remappedCurrent =
+        hasAnyAnswers && oldSourceIdx !== undefined
+          ? (sourceToNewIndex.get(oldSourceIdx) ?? 0)
+          : 0;
+
+      setAnswers(remappedAnswers);
+      setState(remappedState);
+      setCurrentQuestion(remappedCurrent);
+      setReadQuestion(questions);
+      setQuestionOrder(order);
+      setQuestionOrderRandomize(shouldRandomize);
+      saveSession({
+        questionOrder: order,
+        randomize: shouldRandomize,
+        answers: remappedAnswers,
+        state: remappedState,
+        currentQuestion: remappedCurrent,
+      });
+      return;
+    }
+
     setReadQuestion(questions);
     setQuestionOrder(order);
-    saveSession({ questionOrder: order });
+    setQuestionOrderRandomize(shouldRandomize);
+    saveSession({ questionOrder: order, randomize: shouldRandomize });
   }, [
     activeQuizData,
+    answers,
+    currentQuestion,
     questionOrder,
+    questionOrderRandomize,
     readQuestion.length,
     sessionLoaded,
     saveSession,
+    state,
   ]);
 
   useEffect(() => {
@@ -251,6 +324,8 @@ const MidTestScreen = () => {
       timeUp,
       offlineAtDeadline,
       questionOrder,
+      randomize:
+        questionOrderRandomize ?? Boolean(activeQuizData?.randomize),
       currentQuestion,
       answers,
       pendingSubmission,
@@ -261,6 +336,8 @@ const MidTestScreen = () => {
     timeUp,
     offlineAtDeadline,
     questionOrder,
+    questionOrderRandomize,
+    activeQuizData?.randomize,
     currentQuestion,
     answers,
     pendingSubmission,
@@ -516,6 +593,17 @@ const MidTestScreen = () => {
     // Ensure options exist
     if (!question?.options) return [];
 
+    // Copy options with original indices
+    const optionsWithIndices = question.options.map((option, index) => ({
+      option,
+      originalIndex: index,
+    }));
+
+    // Keep original option order when randomization is stopped
+    if (!activeQuizData?.randomize) {
+      return optionsWithIndices;
+    }
+
     // Deterministic shuffle using a seeded PRNG based on questionIndex and question text
     function seededRandom(seed) {
       const x = Math.sin(seed) * 10000;
@@ -530,12 +618,6 @@ const MidTestScreen = () => {
             .split("")
             .reduce((acc: number, c: string) => acc + c.charCodeAt(0), 0)
         : 0);
-
-    // Copy options with original indices
-    const optionsWithIndices = question.options.map((option, index) => ({
-      option,
-      originalIndex: index,
-    }));
 
     // Fisher-Yates shuffle with seeded random
     const arr = [...optionsWithIndices];
@@ -726,6 +808,34 @@ const MidTestScreen = () => {
                         </span>
                       )}
                     </div>
+                    {(currentQuestionData?.sectionContext ||
+                      currentQuestionData?.passage) && (
+                      <section
+                        aria-label="Section instructions and passage"
+                        className="sticky top-2 z-10 mb-6 max-h-[35vh] overflow-y-auto rounded-lg border border-blue-200 bg-blue-50 p-4 shadow-sm"
+                      >
+                        {currentQuestionData?.sectionContext && (
+                          <>
+                            <h3 className="mb-2 text-sm font-bold text-blue-950">
+                              Section instructions
+                            </h3>
+                            <div className="whitespace-pre-wrap break-words text-base leading-relaxed text-gray-800">
+                              {currentQuestionData.sectionContext}
+                            </div>
+                          </>
+                        )}
+                        {currentQuestionData?.passage && (
+                          <>
+                            <h3 className="mb-2 mt-4 text-sm font-bold text-blue-950">
+                              Passage
+                            </h3>
+                            <div className="whitespace-pre-wrap break-words text-base leading-relaxed text-gray-800">
+                              {currentQuestionData.passage}
+                            </div>
+                          </>
+                        )}
+                      </section>
+                    )}
                     <h2
                       className="text-xl font-semibold text-gray-800 mb-6"
                       dangerouslySetInnerHTML={{

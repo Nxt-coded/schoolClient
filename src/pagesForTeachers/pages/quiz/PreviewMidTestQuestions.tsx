@@ -1,4 +1,5 @@
 import { useDispatch, useSelector } from "react-redux";
+import toast from "react-hot-toast";
 import Button from "../../components/reUse/Button";
 import {
   createExaminationData,
@@ -69,6 +70,15 @@ const PreviewMidTestScreen: FC<any> = ({
                 // This will trigger an immediate revalidation of the mid test data
                 mutate();
                 navigate(`/subjects/${subjectID}`);
+              } else {
+                const errData = res?.response?.data ?? res;
+                const errMsg =
+                  errData?.errors?.length > 0
+                    ? [errData.message || "Upload failed", ...errData.errors.slice(0, 8).map((e: string) => `- ${e}`)].join("\n")
+                    : errData?.hint
+                      ? `${errData.message}\n${errData.hint}`
+                      : errData?.message || "Failed to upload questions";
+                toast.error(errMsg, { duration: 10000 });
               }
             })
             .finally(() => {

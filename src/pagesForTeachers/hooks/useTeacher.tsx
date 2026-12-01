@@ -444,8 +444,8 @@ export const useExam = (quizID: string) => {
       });
     },
     {
-      revalidateOnFocus: false,
-      revalidateOnReconnect: false,
+      revalidateOnFocus: true,
+      revalidateOnReconnect: true,
       refreshInterval: 0,
       revalidateOnMount: true,
     }

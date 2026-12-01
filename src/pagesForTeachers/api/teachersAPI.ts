@@ -387,63 +387,35 @@ export const startMidTest = async (midTestID: string) => {
 };
 
 export const randomizeStartMidTest = async (midTestID: string) => {
-  try {
-    return await axios
-      .patch(`${URL}/randomize-subject-mid-test/${midTestID}`, {
-        started: true,
-      })
-      .then((res: any) => {
-        console.log(res);
-        return res?.data;
-      });
-  } catch (error) {
-    return error;
-  }
+  const response = await axios.patch(
+    `${URL}/randomize-subject-mid-test/${midTestID}`,
+    { started: true },
+  );
+  return response.data;
 };
 
 export const randomizeStopMidTest = async (midTestID: string) => {
-  try {
-    return await axios
-      .patch(`${URL}/randomize-subject-mid-test/${midTestID}`, {
-        started: false,
-      })
-      .then((res: any) => {
-        console.log(res);
-        return res?.data;
-      });
-  } catch (error) {
-    return error;
-  }
+  const response = await axios.patch(
+    `${URL}/randomize-subject-mid-test/${midTestID}`,
+    { started: false },
+  );
+  return response.data;
 };
 
 export const randomizeStartExam = async (examID: string) => {
-  try {
-    return await axios
-      .patch(`${URL}/randomize-subject-exam/${examID}`, {
-        started: true,
-      })
-      .then((res: any) => {
-        console.log(res);
-        return res?.data;
-      });
-  } catch (error) {
-    return error;
-  }
+  const response = await axios.patch(
+    `${URL}/randomize-subject-exam/${examID}`,
+    { started: true },
+  );
+  return response.data;
 };
 
 export const randomizeStopExam = async (examID: string) => {
-  try {
-    return await axios
-      .patch(`${URL}/randomize-subject-exam/${examID}`, {
-        started: false,
-      })
-      .then((res: any) => {
-        console.log(res);
-        return res?.data;
-      });
-  } catch (error) {
-    return error;
-  }
+  const response = await axios.patch(
+    `${URL}/randomize-subject-exam/${examID}`,
+    { started: false },
+  );
+  return response.data;
 };
 
 export const stopMidTest = async (midTestID: string) => {

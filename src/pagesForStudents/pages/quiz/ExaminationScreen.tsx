@@ -432,6 +432,8 @@ const ExaminationTestScreen = () => {
   const storageId = studentInfo?._id || guestSessionId;
   const examQuestionsKey = (id: string) =>
     `examQuestions_${examID}_${roundID}_${id}`;
+  const examRandomizeKey = (id: string) =>
+    `examRandomize_${examID}_${roundID}_${id}`;
   const examStartedKey = (id: string) =>
     `examStarted_${examID}_${roundID}_${id}`;
   const examAnswersKey = (id: string) =>
@@ -573,6 +575,12 @@ const ExaminationTestScreen = () => {
           const questionsKeyGuest = examQuestionsKey(guestSessionId);
           localStorage.removeItem(questionsKeyStudent);
           localStorage.removeItem(questionsKeyGuest);
+          const randomizeKeyStudent = examRandomizeKey(
+            studentInfo?._id || guestSessionId
+          );
+          const randomizeKeyGuest = examRandomizeKey(guestSessionId);
+          localStorage.removeItem(randomizeKeyStudent);
+          localStorage.removeItem(randomizeKeyGuest);
           const startedKeyStudent = examStartedKey(
             studentInfo?._id || guestSessionId
           );
@@ -623,6 +631,95 @@ const ExaminationTestScreen = () => {
   });
   let score = 0;
 
+  const getQuestionIdentity = (q: any) => {
+    if (!q) return "";
+    if (q._id) return `id:${String(q._id)}`;
+    if (q.id) return `id:${String(q.id)}`;
+    const qText = stripLeadingNumberFromText(q.question);
+    const opts = Array.isArray(q.options)
+      ? q.options.map(stripLeadingOptionLetter).join("|")
+      : "";
+    return `txt:${qText}::${opts}`;
+  };
+
+  const buildOrderedQuestions = (
+    sourceQuestions: any[],
+    shouldShuffle: boolean,
+    seed: number
+  ) => {
+    const ordered = shouldShuffle
+      ? seededShuffle([...sourceQuestions], seed)
+      : [...sourceQuestions];
+    return ordered.map((q: any) => ({
+      ...q,
+      question: stripLeadingNumberFromText(q?.question),
+      options: q?.options
+        ? q.options.map(stripLeadingOptionLetter)
+        : q?.options,
+    }));
+  };
+
+  const areQuestionOrdersEqual = (a: any[], b: any[]) => {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) {
+      return false;
+    }
+    return a.every(
+      (item, index) => getQuestionIdentity(item) === getQuestionIdentity(b[index])
+    );
+  };
+
+  const remapProgressToNewOrder = (
+    oldQuestions: any[],
+    newQuestions: any[],
+    oldAnswers: Record<string, any>,
+    oldState: Record<string, any>,
+    oldCurrentQuestion: number
+  ) => {
+    const usedNewIndices = new Set<number>();
+    const oldToNewIndex = new Map<number, number>();
+
+    oldQuestions.forEach((oldQ, oldIdx) => {
+      const targetId = getQuestionIdentity(oldQ);
+      const foundIdx = newQuestions.findIndex(
+        (newQ, newIdx) =>
+          !usedNewIndices.has(newIdx) && getQuestionIdentity(newQ) === targetId
+      );
+      if (foundIdx !== -1) {
+        usedNewIndices.add(foundIdx);
+        oldToNewIndex.set(oldIdx, foundIdx);
+      }
+    });
+
+    const newAnswers: Record<number, any> = {};
+    Object.entries(oldAnswers || {}).forEach(([k, v]) => {
+      const oldIdx = Number(k);
+      const newIdx = oldToNewIndex.get(oldIdx);
+      if (newIdx !== undefined && v !== undefined) {
+        newAnswers[newIdx] = v;
+      }
+    });
+
+    const newState: Record<number, any> = {};
+    Object.entries(oldState || {}).forEach(([k, v]) => {
+      const oldIdx = Number(k);
+      const newIdx = oldToNewIndex.get(oldIdx);
+      if (newIdx !== undefined && v !== undefined) {
+        newState[newIdx] = v;
+      }
+    });
+
+    const hasAnswers = Object.keys(newAnswers).length > 0;
+    const mappedCurrent = hasAnswers
+      ? (oldToNewIndex.get(oldCurrentQuestion) ?? 0)
+      : 0;
+
+    return {
+      newAnswers,
+      newState,
+      newCurrentQuestion: mappedCurrent,
+    };
+  };
+
   useEffect(() => {
     // This effect rehydrates readQuestion and start state when the
     // quiz data or user changes. Avoid running it on `state` or
@@ -633,17 +730,88 @@ const ExaminationTestScreen = () => {
       );
       const started = startedVal === "true";
       if (started) {
-        const saved = localStorage.getItem(examQuestionsKey(storageId));
-        if (saved) setReadQuestion(JSON.parse(saved));
-        // rehydrate current question from the answers storage
+        const questionsKey = examQuestionsKey(storageId);
+        const randomizeKey = examRandomizeKey(storageId);
+        const savedRaw = localStorage.getItem(questionsKey);
+        const savedQuestions = savedRaw ? JSON.parse(savedRaw) : null;
+        const savedRandomizeRaw = localStorage.getItem(randomizeKey);
+
+        let savedAns: any = null;
         try {
-          const savedAns = JSON.parse(
+          savedAns = JSON.parse(
             localStorage.getItem(storageKeyAnswers) || "null"
           );
+        } catch (e) {}
+
+        const sourceQuestions = myQuizData?.question ?? [];
+        if (
+          Array.isArray(sourceQuestions) &&
+          sourceQuestions.length > 0 &&
+          quizData
+        ) {
+          const shouldShuffle = Boolean(quizData?.randomize);
+          const seed = hashStringToNumber(`${examID}_${storageId}`);
+          const expectedQuestions = buildOrderedQuestions(
+            sourceQuestions,
+            shouldShuffle,
+            seed
+          );
+          const hasValidSaved =
+            Array.isArray(savedQuestions) &&
+            savedQuestions.length === expectedQuestions.length;
+          const randomizeMismatch =
+            savedRandomizeRaw !== null
+              ? savedRandomizeRaw !== String(shouldShuffle)
+              : hasValidSaved &&
+                !shouldShuffle &&
+                !areQuestionOrdersEqual(savedQuestions, expectedQuestions);
+
+          if (!hasValidSaved || randomizeMismatch) {
+            if (hasValidSaved && savedAns) {
+              const oldAnswers = extractAnswersFromSaved(savedAns);
+              const { newAnswers, newState, newCurrentQuestion } =
+                remapProgressToNewOrder(
+                  savedQuestions,
+                  expectedQuestions,
+                  oldAnswers,
+                  savedAns.state || {},
+                  typeof savedAns.currentQuestion === "number"
+                    ? savedAns.currentQuestion
+                    : 0
+                );
+              setAnswers(newAnswers);
+              setState(newState);
+              setCurrentQuestion(newCurrentQuestion);
+              localStorage.setItem(
+                storageKeyAnswers,
+                JSON.stringify({
+                  answers: newAnswers,
+                  state: newState,
+                  currentQuestion: newCurrentQuestion,
+                  timestamp: Date.now(),
+                })
+              );
+            } else {
+              setCurrentQuestion(0);
+            }
+            localStorage.setItem(
+              questionsKey,
+              JSON.stringify(expectedQuestions)
+            );
+            localStorage.setItem(randomizeKey, String(shouldShuffle));
+            setReadQuestion(expectedQuestions);
+          } else {
+            setReadQuestion(savedQuestions);
+            if (savedAns && typeof savedAns.currentQuestion === "number") {
+              setCurrentQuestion(savedAns.currentQuestion);
+            }
+          }
+        } else {
+          if (savedQuestions) setReadQuestion(savedQuestions);
           if (savedAns && typeof savedAns.currentQuestion === "number") {
             setCurrentQuestion(savedAns.currentQuestion);
           }
-        } catch (e) {}
+        }
         setStart(true);
         setActivate(true);
       } else {
@@ -866,7 +1034,9 @@ const ExaminationTestScreen = () => {
   const startExam = () => {
     try {
       const key = examQuestionsKey(storageId);
+      const randomizeKey = examRandomizeKey(storageId);
       const existing = localStorage.getItem(key);
+      const savedRandomizeRaw = localStorage.getItem(randomizeKey);
       const startedKeyVal = examStartedKey(storageId);
       const startedFlag = localStorage.getItem(startedKeyVal);
 
@@ -874,25 +1044,75 @@ const ExaminationTestScreen = () => {
       const savedAnswers = localStorage.getItem(storageKeyAnswers);
       const resumeExistingAttempt = startedFlag === "true" && !!savedAnswers;
 
+      const sourceQuestions = myQuizData?.question ?? [];
+      const seedSource = `${examID}_${storageId}`;
+      const seed = hashStringToNumber(seedSource);
+      const shouldShuffle = Boolean(quizData?.randomize);
+      const expectedQuestions = buildOrderedQuestions(
+        sourceQuestions,
+        shouldShuffle,
+        seed
+      );
+
       if (resumeExistingAttempt) {
-        // RESUME: rehydrate saved questions and answers
+        // RESUME: rehydrate saved questions and answers, respecting updated randomize setting
         try {
-          if (existing) {
-            setReadQuestion(JSON.parse(existing));
-          }
+          const parsedExisting = existing ? JSON.parse(existing) : null;
           const savedAns = JSON.parse(savedAnswers);
-          if (savedAns) {
-            if (savedAns.answers) setAnswers(savedAns.answers);
-            if (savedAns.state) setState(savedAns.state);
-            if (typeof savedAns.currentQuestion === "number") {
-              setCurrentQuestion(savedAns.currentQuestion);
+          const hasValidSaved =
+            Array.isArray(parsedExisting) &&
+            parsedExisting.length === expectedQuestions.length;
+          const randomizeMismatch =
+            savedRandomizeRaw !== null
+              ? savedRandomizeRaw !== String(shouldShuffle)
+              : hasValidSaved &&
+                !shouldShuffle &&
+                !areQuestionOrdersEqual(parsedExisting, expectedQuestions);
+
+          if (hasValidSaved && !randomizeMismatch) {
+            setReadQuestion(parsedExisting);
+            if (savedAns) {
+              if (savedAns.answers) setAnswers(savedAns.answers);
+              if (savedAns.state) setState(savedAns.state);
+              if (typeof savedAns.currentQuestion === "number") {
+                setCurrentQuestion(savedAns.currentQuestion);
+              }
             }
+          } else {
+            if (hasValidSaved && savedAns) {
+              const oldAnswers = extractAnswersFromSaved(savedAns);
+              const { newAnswers, newState, newCurrentQuestion } =
+                remapProgressToNewOrder(
+                  parsedExisting,
+                  expectedQuestions,
+                  oldAnswers,
+                  savedAns.state || {},
+                  typeof savedAns.currentQuestion === "number"
+                    ? savedAns.currentQuestion
+                    : 0
+                );
+              setAnswers(newAnswers);
+              setState(newState);
+              setCurrentQuestion(newCurrentQuestion);
+              localStorage.setItem(
+                storageKeyAnswers,
+                JSON.stringify({
+                  answers: newAnswers,
+                  state: newState,
+                  currentQuestion: newCurrentQuestion,
+                  timestamp: Date.now(),
+                })
+              );
+            }
+            localStorage.setItem(key, JSON.stringify(expectedQuestions));
+            localStorage.setItem(randomizeKey, String(shouldShuffle));
+            setReadQuestion(expectedQuestions);
           }
         } catch (e) {
           console.error("Error resuming exam:", e);
         }
       } else {
-        // NEW ATTEMPT: clear old data and create fresh randomized questions
+        // NEW ATTEMPT: clear old data and apply the configured question order
         try {
           localStorage.removeItem(storageKeyAnswers);
           setAnswers({});
@@ -900,27 +1120,9 @@ const ExaminationTestScreen = () => {
           setCurrentQuestion(0);
         } catch (e) {}
 
-        const sourceQuestions = myQuizData?.question ?? [];
-        const seedSource = `${examID}_${storageId}`;
-        const seed = hashStringToNumber(seedSource);
-        const forceShuffleOnStart = true;
-        const shouldShuffle =
-          forceShuffleOnStart || (quizData?.randomize ?? true);
-
-        const questionsToStore = (
-          shouldShuffle
-            ? seededShuffle([...sourceQuestions], seed)
-            : sourceQuestions
-        ).map((q: any) => ({
-          ...q,
-          question: stripLeadingNumberFromText(q?.question),
-          options: q?.options
-            ? q.options.map(stripLeadingOptionLetter)
-            : q?.options,
-        }));
-
-        localStorage.setItem(key, JSON.stringify(questionsToStore));
-        setReadQuestion(questionsToStore);
+        localStorage.setItem(key, JSON.stringify(expectedQuestions));
+        localStorage.setItem(randomizeKey, String(shouldShuffle));
+        setReadQuestion(expectedQuestions);
       }
 
       // Mark exam as started
@@ -954,6 +1156,17 @@ const ExaminationTestScreen = () => {
     // Ensure options exist
     if (!question?.options) return [];
 
+    // Copy options with original indices
+    const optionsWithIndices = question.options.map((option, index) => ({
+      option,
+      originalIndex: index,
+    }));
+
+    // Keep original option order when randomization is stopped
+    if (!quizData?.randomize) {
+      return optionsWithIndices;
+    }
+
     // Deterministic shuffle using a seeded PRNG based on questionIndex and question text
     function seededRandom(seed) {
       let x = Math.sin(seed) * 10000;
@@ -974,12 +1187,6 @@ const ExaminationTestScreen = () => {
             .split("")
             .reduce((a, c) => a + c.charCodeAt(0), 0)
         : questionIndex * 1000) + textHash;
-
-    // Copy options with original indices
-    const optionsWithIndices = question.options.map((option, index) => ({
-      option,
-      originalIndex: index,
-    }));
 
     // Fisher-Yates shuffle with seeded random
     const arr = [...optionsWithIndices];
@@ -1194,6 +1401,41 @@ const ExaminationTestScreen = () => {
                       )}
                     </div>
                     <div className="mb-6 break-words text-2xl font-medium text-gray-800 [overflow-wrap:anywhere] sm:text-4xl">
+                      {(readQuestion[currentQuestion]?.sectionContext ||
+                        readQuestion[currentQuestion]?.passage) && (
+                        <section
+                          aria-label="Section instructions and passage"
+                          className="sticky top-2 z-10 mb-6 max-h-[35vh] overflow-y-auto rounded-lg border border-blue-200 bg-blue-50 p-4 text-base shadow-sm"
+                        >
+                          {readQuestion[currentQuestion]?.sectionContext && (
+                            <>
+                              <h3 className="mb-2 text-sm font-bold text-blue-950">
+                                Section instructions
+                              </h3>
+                              <div className="whitespace-pre-wrap break-words leading-relaxed text-gray-800">
+                                <MathRenderer
+                                  text={
+                                    readQuestion[currentQuestion]
+                                      ?.sectionContext
+                                  }
+                                />
+                              </div>
+                            </>
+                          )}
+                          {readQuestion[currentQuestion]?.passage && (
+                            <>
+                              <h3 className="mb-2 mt-4 text-sm font-bold text-blue-950">
+                                Passage
+                              </h3>
+                              <div className="whitespace-pre-wrap break-words leading-relaxed text-gray-800">
+                                <MathRenderer
+                                  text={readQuestion[currentQuestion]?.passage}
+                                />
+                              </div>
+                            </>
+                          )}
+                        </section>
+                      )}
                       <span className="min-h-[160px] text-lg text-gray-800">
                         <MathRenderer
                           text={ 

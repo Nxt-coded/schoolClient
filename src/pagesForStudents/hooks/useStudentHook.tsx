@@ -108,8 +108,8 @@ export const useMidTestStudent = (subjectID: string) => {
       });
     },
     {
-      revalidateOnFocus: false,
-      revalidateOnReconnect: false,
+      revalidateOnFocus: true,
+      revalidateOnReconnect: true,
       refreshInterval: 0,
       revalidateOnMount: true,
     }
