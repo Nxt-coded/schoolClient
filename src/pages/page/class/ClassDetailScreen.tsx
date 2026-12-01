@@ -627,6 +627,7 @@ const ClassDetailScreen = () => {
                       setLoading(false);
                       setToggle(false);
                       mutate(`api/view-classrooms/${classID}`);
+                      mutate(`api/view-one-classroom-info/${classID}`);
                     });
                   }}
                 />

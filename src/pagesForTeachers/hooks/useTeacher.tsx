@@ -355,15 +355,15 @@ export const useSujectInfo = (subjectID: string) => {
   }, []);
 
   const { data: subjectInfo, mutate } = useSWR(
-    x,
+    subjectID ? x : null,
     () => {
       return readSubjectDetail(subjectID!).then((res: any) => {
         return res.data;
       });
     },
     {
-      revalidateOnFocus: false,
-      revalidateOnReconnect: false,
+      revalidateOnFocus: true,
+      revalidateOnReconnect: true,
       refreshInterval: 0,
       revalidateOnMount: true,
     }

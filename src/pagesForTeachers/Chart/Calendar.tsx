@@ -5,6 +5,7 @@ const Calendar = () => {
   const currentDate = new Date();
   const currentMonth = currentDate.toLocaleString("default", { month: "long" });
   const currentDay = currentDate.toLocaleString("default", { weekday: "long" });
+  const currentYear = currentDate.getFullYear();
 
   const daysInMonth = new Date(
     currentDate.getFullYear(),
@@ -18,7 +19,7 @@ const Calendar = () => {
       <div className="my-4 text-[25px] text-blue-950 font-bold">Calendar</div>
       <div className="w-[80%] text-blue-950  mb-5 flex justify-center items-center gap-2">
         <div className="text-blue-950  font-semibold">{currentDay},</div>
-        <div className="text-blue-950  font-semibold">{currentMonth} 2024</div>
+        <div className="text-blue-950  font-semibold">{currentMonth} {currentYear}</div>
       </div>
       <div className="w-full grid grid-cols-7 gap-5">
         {data.map((props) => (

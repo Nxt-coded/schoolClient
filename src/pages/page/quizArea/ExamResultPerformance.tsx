@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import LittleHeader from "@/components/layout/LittleHeader";
 import Button from "@/components/reUse/Button";
 import { useExam, useSujectInfo } from "@/pagesForTeachers/hooks/useTeacher";
+import { useReadOneClassInfo } from "@/pagesForStudents/hooks/useStudentHook";
 import { useExamSubjectPerfomance } from "@/pagesForTeachers/hooks/useQuizHook";
 import {
   removePerformance,
@@ -52,9 +53,40 @@ const ExamResultSetupRecordScreen = () => {
       record?.studentName?.toLowerCase().includes(searchTerm.toLowerCase())
     ) || [];
 
+  const resolvedClassID =
+    subjectInfo?.subjectClassID ||
+    subjectInfo?.subjectClassIDs ||
+    subjectInfo?.classID ||
+    (typeof subjectInfo?.class === "string"
+      ? subjectInfo.class
+      : subjectInfo?.class?._id) ||
+    subjectInfo?.classDetails?._id ||
+    "";
+  const { oneClass } = useReadOneClassInfo(resolvedClassID);
+  const resolvedClassName =
+    oneClass?.className ||
+    subjectInfo?.className ||
+    subjectInfo?.designated ||
+    "";
+  const resolvedSubjectTitle =
+    subjectInfo?.subjectTitle || quizData?.subjectTitle || "Subject";
+
+  const sanitizeFilenamePart = (val: string) =>
+    val.replace(/[\\/:*?"<>|]/g, "-").trim();
+  const dateNumber = moment().format("YYYY-MM-DD");
+  const baseFilename = [
+    resolvedClassName,
+    resolvedSubjectTitle,
+    dateNumber,
+  ]
+    .map((part) => (part ? sanitizeFilenamePart(String(part)) : ""))
+    .filter(Boolean)
+    .join(" - ");
+  const pdfFilename = `${baseFilename || `exam_results_${dateNumber}`}.pdf`;
+
   // usePDF hook with targetRef and custom options to handle oklch colors
   const { toPDF, targetRef } = usePDF({
-    filename: `exam_results_${examID || moment().format("YYYY-MM-DD")}.pdf`,
+    filename: pdfFilename,
     page: {
       margin: 10,
       format: "a4",
@@ -162,12 +194,24 @@ const ExamResultSetupRecordScreen = () => {
     document.body.appendChild(style);
     document.body.appendChild(printDiv);
     
+    const previousTitle = document.title;
+    if (baseFilename) {
+      document.title = baseFilename;
+    }
+
     // Trigger print
     setTimeout(() => {
-      window.print();
-      // Cleanup
-      document.body.removeChild(printDiv);
-      document.body.removeChild(style);
+      try {
+        window.print();
+      } finally {
+        document.title = previousTitle;
+        if (document.body.contains(printDiv)) {
+          document.body.removeChild(printDiv);
+        }
+        if (document.body.contains(style)) {
+          document.body.removeChild(style);
+        }
+      }
     }, 100);
   };
 
@@ -282,8 +326,8 @@ const ExamResultSetupRecordScreen = () => {
                 <div ref={targetRef} className="bg-white mt-20 pt-8 px-4 w-[1600px]">
                   <div className="mb-6 w-[1600px]">
                     <h2 className="text-2xl font-bold text-blue-950 uppercase">
-                      {subjectInfo?.designated ? `${subjectInfo?.designated} - ` : ""}
-                      {subjectInfo?.subjectTitle || "Subject"} - Examination Results
+                      {resolvedClassName ? `${resolvedClassName} - ` : ""}
+                      {resolvedSubjectTitle} - Examination Results
                     </h2>
                   </div>
                   <div className="w-[1600px] flex bg-white rounded-lg shadow-md mt-4">

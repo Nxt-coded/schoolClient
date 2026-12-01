@@ -492,15 +492,15 @@ export const useReadOneClassInfo = (classID: string) => {
   }, []);
 
   const { data: oneClass, mutate } = useSWR(
-    x,
+    classID ? x : null,
     () => {
       return readOneClassInfo(classID!).then((res: any) => {
         return res.data;
       });
     },
     {
-      revalidateOnFocus: false,
-      revalidateOnReconnect: false,
+      revalidateOnFocus: true,
+      revalidateOnReconnect: true,
       refreshInterval: 0,
       revalidateOnMount: true,
     }
