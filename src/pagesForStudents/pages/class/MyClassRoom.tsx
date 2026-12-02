@@ -10,7 +10,7 @@ import {
   useTeacherInfo,
 } from "../../../pagesForTeachers/hooks/useTeacher";
 import TimeTableScreen from "./TimeTableScreen";
-import { FaCheckDouble, FaStar } from "react-icons/fa6";
+import { FaCheckDouble, FaSpinner, FaStar } from "react-icons/fa6";
 import pix from "../../../assets/pix.jpg";
 import ReadingClassStudents from "./ReadingClassStudents";
 import {
@@ -110,11 +110,13 @@ const AssessmentBadges: FC<{
   );
 };
 
-const ClassSubjectScreen: FC<iProps & { classInfo?: any }> = ({
+const ClassSubjectScreen: FC<iProps & { classInfo?: any; parentLoading?: boolean }> = ({
   props,
   classInfo,
+  parentLoading,
 }) => {
-  const { subjectData } = useClassSubject(props!);
+  const { subjectData, isLoading: subjectLoading } = useClassSubject(props!);
+  const isFetching = Boolean(parentLoading || (props && subjectLoading));
 
   // Do not clear localStorage here — this would reset in-progress exams for other pages
 
@@ -157,6 +159,13 @@ const ClassSubjectScreen: FC<iProps & { classInfo?: any }> = ({
             </div>
           ))}
         </div>
+      ) : isFetching ? (
+        <div className="flex flex-col items-center justify-center px-4 py-6 mt-3 text-blue-950">
+          <FaSpinner size={18} className="animate-spin" />
+          <p className="mt-3 text-[12px] font-medium">
+            Loading classroom subjects...
+          </p>
+        </div>
       ) : (
         <div>
           <div className="flex flex-col items-center justify-center px-4 py-1 mt-3">
@@ -170,8 +179,8 @@ const ClassSubjectScreen: FC<iProps & { classInfo?: any }> = ({
 };
 
 const StartTestComp: any = ({ props, subjectID, classInfo }) => {
-  const { examination } = useExamination(subjectID!);
-  const { midTest } = useMidTest(subjectID!);
+  const { examination, isLoading: examLoading } = useExamination(subjectID!);
+  const { midTest, isLoading: midLoading } = useMidTest(subjectID!);
   const { studentInfo } = useStudentInfo();
   const { schoolAnnouncement } = useSchoolAnnouncement(studentInfo?.schoolIDs);
 
@@ -193,6 +202,10 @@ const StartTestComp: any = ({ props, subjectID, classInfo }) => {
       currentTerm,
       schoolAnnouncement?.presentSession
     );
+
+  const isCheckingAssessments = Boolean(
+    subjectID && ((examLoading && !examination) || (midLoading && !midTest))
+  );
 
   const activeMidTestID =
     midTest?._id ||
@@ -225,7 +238,14 @@ const StartTestComp: any = ({ props, subjectID, classInfo }) => {
         </Link>
       )}
 
-      {!examMatch && !midMatch && (
+      {!examMatch && !midMatch && isCheckingAssessments && (
+        <div className="inline-flex items-center gap-2 rounded-md bg-slate-100 px-4 py-2 text-[13px] text-blue-950">
+          <FaSpinner size={12} className="animate-spin" />
+          <span>Checking availability...</span>
+        </div>
+      )}
+
+      {!examMatch && !midMatch && !isCheckingAssessments && (
         <div className="text-white bg-red-500 rounded-md px-4 py-2 text-[13px] cursor-pointer">
           No Mid-Test/Examination Available yet
         </div>
@@ -234,7 +254,10 @@ const StartTestComp: any = ({ props, subjectID, classInfo }) => {
   );
 };
 
-const StaffDetail: FC<iProps> = ({ props }: any) => {
+const StaffDetail: FC<iProps & { loading?: boolean }> = ({
+  props,
+  loading,
+}: any) => {
   const { teacherInfo } = useTeacherInfo();
 
   return (
@@ -247,6 +270,8 @@ const StaffDetail: FC<iProps> = ({ props }: any) => {
         <p className="m-0 leading-tight text-[14px] font-bold">
           {props?.classTeacherName
             ? props?.classTeacherName
+            : loading
+            ? "Loading..."
             : "Hasn't been assigned"}
         </p>
         <p className="text-[12px] mt-2 flex items-center gap-1">
@@ -261,21 +286,45 @@ const StaffDetail: FC<iProps> = ({ props }: any) => {
 };
 
 const MyClassRoomScreen = () => {
-  const { studentInfo } = useStudentInfo();
+  const { studentInfo, isLoading: studentLoading } = useStudentInfo();
 
-  const { oneClass } = useReadOneClassInfo(studentInfo?.presentClassID);
+  const { oneClass, isLoading: classLoading } = useReadOneClassInfo(
+    studentInfo?.presentClassID
+  );
+  const isBaseLoading = Boolean(
+    (studentLoading && !studentInfo) ||
+      (studentInfo?.presentClassID && classLoading && !oneClass)
+  );
 
   return (
     <div className="text-blue-950">
       <LittleHeader name="My ClassRoom Details" />
-      <div>Class: {studentInfo?.classesAssigned}</div>
+      <div>
+        Class:{" "}
+        {studentInfo?.classesAssigned ||
+          oneClass?.className ||
+          (isBaseLoading ? "Loading..." : "")}
+      </div>
 
       <div className="w-full text-blue-950 h-[90px] rounded-lg border flex justify-between overflow-hidden ">
         <div className="bg-blue-950 text-white w-[160px] md:w-[300px] px-4 py-2 rounded-lg ">
           <div>Total Number of Students</div>
           <div className="text-[35px] font-medium">
-            {oneClass?.students?.length}{" "}
-            <span className="text-[20px]">Students</span>
+            {oneClass?.students ? (
+              <>
+                {oneClass.students.length}{" "}
+                <span className="text-[20px]">Students</span>
+              </>
+            ) : isBaseLoading ? (
+              <span className="inline-flex items-center gap-2 text-[16px] font-normal">
+                <FaSpinner size={14} className="animate-spin" />
+                Loading...
+              </span>
+            ) : (
+              <>
+                0 <span className="text-[20px]">Students</span>
+              </>
+            )}
           </div>
         </div>
         <div className=" px-4 py-1 rounded-lg text-center flex items-end flex-col">
@@ -291,19 +340,31 @@ const MyClassRoomScreen = () => {
             <p className="text-[12px]">
               <p className="font-normal">First Term</p>
               <p className="font-bold">
-                ₦{oneClass?.class1stFee?.toLocaleString()}
+                {typeof oneClass?.class1stFee === "number"
+                  ? `₦${oneClass.class1stFee.toLocaleString()}`
+                  : isBaseLoading
+                  ? "..."
+                  : "₦"}
               </p>
             </p>
             <p className="text-[12px]">
               <p className="font-normal">Second Term</p>
               <p className="font-bold">
-                ₦{oneClass?.class2ndFee?.toLocaleString()}
+                {typeof oneClass?.class2ndFee === "number"
+                  ? `₦${oneClass.class2ndFee.toLocaleString()}`
+                  : isBaseLoading
+                  ? "..."
+                  : "₦"}
               </p>
             </p>
             <p className="text-[12px]">
               <p className="font-normal">Third Term</p>
               <p className="font-bold">
-                ₦{oneClass?.class3rdFee?.toLocaleString()}
+                {typeof oneClass?.class3rdFee === "number"
+                  ? `₦${oneClass.class3rdFee.toLocaleString()}`
+                  : isBaseLoading
+                  ? "..."
+                  : "₦"}
               </p>
             </p>
           </div>
@@ -317,19 +378,28 @@ const MyClassRoomScreen = () => {
         {/* + Assign class Teacher{ */}
         <div className="mt-8" />
         <div className="text-[12px]"> class Teacher Assigned</div>
-        <StaffDetail props={oneClass} />
+        <StaffDetail props={oneClass} loading={isBaseLoading} />
       </div>
       <div className="my-6 border-t" />
 
       {/* SUbjects */}
 
       <div className="w-full min-h-[180px] pb-10 bg-slate-50 rounded-lg border py-2 px-4 ">
-        <p>Class Subject for {oneClass?.className} </p>
+        <p>
+          Class Subject for{" "}
+          {oneClass?.className || (isBaseLoading ? "..." : "")}{" "}
+        </p>
         <p className="text-[13px] font-bold">
           Below are all the subject this CLASS offers!
         </p>
 
-        <ClassSubjectScreen props={oneClass?._id} classInfo={oneClass} />
+        <ClassSubjectScreen
+          props={oneClass?._id}
+          classInfo={oneClass}
+          parentLoading={Boolean(
+            studentLoading || (studentInfo?.presentClassID && classLoading)
+          )}
+        />
       </div>
 
       {/* Top Students */}
@@ -362,7 +432,10 @@ const MyClassRoomScreen = () => {
         </div>
         <div className="flex gap-4 mt-5">
           {" "}
-          <TimeTableScreen props={oneClass?._id} />{" "}
+          <TimeTableScreen
+            props={oneClass?._id}
+            parentLoading={isBaseLoading}
+          />{" "}
         </div>
       </div>
 

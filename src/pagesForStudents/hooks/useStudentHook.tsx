@@ -231,7 +231,7 @@ export const useStudentInfo = () => {
     };
   }, []);
 
-  const { data: studentInfo, mutate } = useSWR(
+  const { data: studentInfo, isLoading, mutate } = useSWR(
     dataID ? x : null,
     () => {
       return viewStduentDetail(dataID!).then((res: any) => {
@@ -251,7 +251,7 @@ export const useStudentInfo = () => {
     mutate(newData, false);
   };
 
-  return { studentInfo, mutate: handleUpdate };
+  return { studentInfo, isLoading, mutate: handleUpdate };
 };
 
 export const useStudentInfoData = (studentID: string) => {
@@ -491,7 +491,7 @@ export const useReadOneClassInfo = (classID: string) => {
     };
   }, []);
 
-  const { data: oneClass, mutate } = useSWR(
+  const { data: oneClass, isLoading, mutate } = useSWR(
     classID ? x : null,
     () => {
       return readOneClassInfo(classID!).then((res: any) => {
@@ -510,7 +510,7 @@ export const useReadOneClassInfo = (classID: string) => {
     mutate(newData, false);
   };
 
-  return { oneClass, mutate: handleUpdate };
+  return { oneClass, isLoading, mutate: handleUpdate };
 };
 
 export const useOneArticle = (studentID: string) => {

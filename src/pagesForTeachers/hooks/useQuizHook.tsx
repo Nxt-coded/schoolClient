@@ -9,15 +9,15 @@ import {
 
 export const useStudentPerfomance = (studentID: string) => {
   try {
-    const { data: performance } = useSWR(
-      `api/view-student-quiz-performance/${studentID}`,
+    const { data: performance, isLoading } = useSWR(
+      studentID ? `api/view-student-quiz-performance/${studentID}` : null,
       async () => {
         return getStudentPerformance(studentID).then((res) => {
           return res?.data || [];
         });
       }
     );
-    return { performance };
+    return { performance, isLoading };
   } catch (error) {
     console.error();
     return error;

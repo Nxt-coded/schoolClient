@@ -177,7 +177,7 @@ export const useClassSubject = (classID: string) => {
     };
   }, []);
 
-  const { data: subjectData, mutate } = useSWR(
+  const { data: subjectData, isLoading, mutate } = useSWR(
     classID ? x : null,
     () => {
       return readClassInfoSubject(classID!).then((res: any) => {
@@ -196,7 +196,7 @@ export const useClassSubject = (classID: string) => {
     mutate(newData, false);
   };
 
-  return { subjectData, mutate: handleUpdate };
+  return { subjectData, isLoading, mutate: handleUpdate };
 };
 
 export const useClassTimeTable = (classID: string) => {
@@ -354,7 +354,7 @@ export const useSujectInfo = (subjectID: string) => {
     };
   }, []);
 
-  const { data: subjectInfo, mutate } = useSWR(
+  const { data: subjectInfo, isLoading, mutate } = useSWR(
     subjectID ? x : null,
     () => {
       return readSubjectDetail(subjectID!).then((res: any) => {
@@ -373,7 +373,7 @@ export const useSujectInfo = (subjectID: string) => {
     mutate(newData, false);
   };
 
-  return { subjectInfo, mutate: handleUpdate };
+  return { subjectInfo, isLoading, mutate: handleUpdate };
 };
 
 export const useSujectQuiz = (subjectID: string) => {
@@ -807,7 +807,7 @@ export const useExamination = (subjectID: string) => {
   }, []);
 
   const { data: examination, mutate, isLoading, error } = useSWR(
-    x,
+    subjectID ? x : null,
     async () => {
       const res = await viewExamination(subjectID!);
       if (res instanceof Error || res?.isAxiosError) throw res;
@@ -848,7 +848,7 @@ export const useMidTest = (subjectID: string) => {
   }, []);
 
   const { data: midTest, mutate: midTestMutate, isLoading, error } = useSWR(
-    x,
+    subjectID ? x : null,
     async () => {
       const res = await viewMidTest(subjectID!);
       if (res instanceof Error || res?.isAxiosError) throw res;

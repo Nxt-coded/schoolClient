@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 
 import { FC } from "react";
+import { FaCheckDouble, FaSpinner } from "react-icons/fa6";
 import pix from "../../../assets/pix.jpg";
 
 import LittleHeader from "../../../components/layout/LittleHeader";
@@ -23,7 +24,15 @@ interface iProp {
 }
 
 const SubjectRecord: FC<iProp> = ({ exam, props, quiz, teach, midTest }) => {
-  const { subjectInfo } = useSujectInfo(props);
+  const { subjectInfo, isLoading } = useSujectInfo(props);
+
+  if (isLoading && !subjectInfo) {
+    return (
+      <div className="inline-flex items-center text-slate-400">
+        <FaSpinner size={12} className="animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -39,16 +48,28 @@ const SubjectRecord: FC<iProp> = ({ exam, props, quiz, teach, midTest }) => {
       {midTest && <div>{subjectInfo?.midTest?.length > 0 ? "Yes" : "No"}</div>}
       {exam && <div>{subjectInfo?.examination?.length > 0 ? "Yes" : "No"}</div>}
 
-      {teach && <div>{subjectInfo?.subjectTeacherName}</div>}
+      {teach && (
+        <div>{subjectInfo?.subjectTeacherName || "Not assigned"}</div>
+      )}
     </div>
   );
 };
 
 const MyClassroom: FC = () => {
-  const { studentInfo } = useStudentInfo();
+  const { studentInfo, isLoading: studentLoading } = useStudentInfo();
 
-  const { oneClass } = useReadOneClassInfo(studentInfo?.presentClassID);
-  const { readSubject } = useClassSubjects(studentInfo?.presentClassID);
+  const { oneClass, isLoading: classLoading } = useReadOneClassInfo(
+    studentInfo?.presentClassID
+  );
+  const { readSubject, isLoading: subjectLoading } = useClassSubjects(
+    studentInfo?.presentClassID
+  );
+  const isFetching = Boolean(
+    (studentLoading && !studentInfo) ||
+      (studentInfo?.presentClassID && classLoading && !oneClass) ||
+      (studentInfo?.presentClassID && subjectLoading && !readSubject)
+  );
+  const hasSubjects = Array.isArray(readSubject) && readSubject.length > 0;
 
   return (
     <div className="w-full overflow-x-hidden">
@@ -64,9 +85,17 @@ const MyClassroom: FC = () => {
         </div>
         <div className="text-[12px] gap-2">
           <p>
-            {studentInfo?.studentFirstName} {studentInfo?.studentLastName}
+            {studentInfo
+              ? `${studentInfo?.studentFirstName || ""} ${studentInfo?.studentLastName || ""}`.trim()
+              : studentLoading
+              ? "Loading student..."
+              : ""}
           </p>
-          <p>{studentInfo?.classAssigned}</p>
+          <p>
+            {studentInfo?.classAssigned ||
+              oneClass?.className ||
+              (isFetching ? "Loading class..." : "")}
+          </p>
         </div>
       </div>
       <div>
@@ -87,12 +116,13 @@ const MyClassroom: FC = () => {
             <div className="w-[200px] border-r">View Details</div>
           </div>
 
-          {readSubject?.map((props: any, i: number) => {
-            return (
-              <div
-                key={props.id}
-                className="w-[1400px] flex items-center gap-9 text-[12px] font-medium  h-16 px-4 my-2 overflow-hidden"
-              >
+          {hasSubjects ? (
+            readSubject?.map((props: any, i: number) => {
+              return (
+                <div
+                  key={props?._id || props?.id || i}
+                  className="w-[1400px] flex items-center gap-9 text-[12px] font-medium  h-16 px-4 my-2 overflow-hidden"
+                >
                 <div className="w-[150px] border-r text-black">
                   {props.subjectTitle}
                 </div>
@@ -117,9 +147,22 @@ const MyClassroom: FC = () => {
                     className="py-4 px-0 bg-black text-white hover:bg-neutral-800 transition-all duration-300 w-[200px]"
                   />
                 </Link>
-              </div>
-            );
-          })}
+                </div>
+              );
+            })
+          ) : isFetching ? (
+            <div className="flex flex-col items-center justify-center py-10 text-blue-950">
+              <FaSpinner size={18} className="animate-spin" />
+              <p className="mt-3 text-[12px] font-medium">
+                Loading classroom subjects...
+              </p>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center py-8 text-blue-950">
+              <FaCheckDouble size={13} />
+              <p className="mt-3 text-[12px] font-medium">No Subject added yet</p>
+            </div>
+          )}
           {/* </div> */}
         </div>
       </div>

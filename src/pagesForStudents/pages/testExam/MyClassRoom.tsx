@@ -1,5 +1,5 @@
 import { MdBook, MdDelete } from "react-icons/md";
-import { FC, useEffect, useState } from "react";
+import { FC, useCallback, useEffect, useState } from "react";
 
 import {
   useClassSubject,
@@ -9,7 +9,7 @@ import {
   useTeacherInfo,
 } from "../../../pagesForTeachers/hooks/useTeacher";
 import TimeTableScreen from "./TimeTableScreen";
-import { FaCheckDouble, FaStar } from "react-icons/fa6";
+import { FaCheckDouble, FaSpinner, FaStar } from "react-icons/fa6";
 import pix from "../../../assets/pix.jpg";
 import ReadingClassStudents from "./ReadingClassStudents";
 import {
@@ -189,154 +189,231 @@ const SubjectCard: FC<{ subject: any; dept?: string; classInfo?: any }> = ({
   );
 };
 
-const ClassSubjectScreen: FC<iProps & { classInfo?: any }> = ({
+// Top-level component so parent state updates do not remount subject cards
+const SubjectCardWithCounter: FC<{
+  subject: any;
+  dept?: string;
+  classInfo?: any;
+  onTestCountChange: (count: number) => void;
+  onVisibilityChange: (subjectId: string, visible: boolean) => void;
+  onSettledChange: (subjectId: string, settled: boolean) => void;
+}> = ({
+  subject,
+  dept,
+  classInfo,
+  onTestCountChange,
+  onVisibilityChange,
+  onSettledChange,
+}) => {
+  const { examination, isLoading: examLoading } = useExamination(subject?._id);
+  const { midTest, isLoading: midLoading } = useMidTest(subject?._id);
+  const { studentInfo } = useStudentInfo();
+  const { schoolAnnouncement } = useSchoolAnnouncement(studentInfo?.schoolIDs);
+
+  const subjectId = String(subject?._id || "");
+
+  useEffect(() => {
+    if (!subjectId) return;
+    onSettledChange(subjectId, !examLoading && !midLoading);
+  }, [subjectId, examLoading, midLoading, onSettledChange]);
+
+  const normalize = (val: any) =>
+    String(val || "")
+      .trim()
+      .toLowerCase();
+  const currentTerm = normalize(
+    classInfo?.presentTerm || schoolAnnouncement?.presentTerm
+  );
+  const currentSession = normalize(schoolAnnouncement?.presentSession);
+
+  const examDept = String(examination?.quiz?.instruction?.dept || "")
+    .toLowerCase()
+    .trim();
+  const midDept = String(midTest?.quiz?.instruction?.dept || "")
+    .toLowerCase()
+    .trim();
+  const normalizedFilter = String(dept || "")
+    .toLowerCase()
+    .trim();
+
+  const matchesDept =
+    !normalizedFilter ||
+    examDept === normalizedFilter ||
+    midDept === normalizedFilter;
+
+  const midMatch =
+    !!midTest?.startMidTest &&
+    matchesCurrentAssessmentPeriod(midTest, currentTerm, currentSession);
+
+  const examMatch =
+    !!examination?.startExam &&
+    matchesCurrentAssessmentPeriod(examination, currentTerm, currentSession);
+
+  const shouldDisplay = (midMatch || examMatch) && matchesDept;
+
+  const { performance } = useStudentPerfomance(studentInfo?._id);
+
+  const activeExamID = examination?._id?.toString?.();
+  const activeMidTestID = midTest?._id?.toString?.();
+
+  const hasCompletedMidTest = Boolean(
+    activeMidTestID &&
+      performance?.performance?.some(
+        (perf: any) => perf?.quizDone && perf?.quizID === activeMidTestID
+      )
+  );
+
+  const hasCompletedExam = Boolean(
+    activeExamID &&
+      performance?.performance?.some(
+        (perf: any) => perf?.quizDone && perf?.quizID === activeExamID
+      )
+  );
+
+  useEffect(() => {
+    if (subjectId) {
+      onVisibilityChange(subjectId, shouldDisplay);
+    }
+    return () => {
+      if (subjectId) {
+        onVisibilityChange(subjectId, false);
+      }
+    };
+  }, [subjectId, shouldDisplay, onVisibilityChange]);
+
+  useEffect(() => {
+    if (shouldDisplay) {
+      const midRemaining = midMatch && !hasCompletedMidTest ? 1 : 0;
+      const examRemaining = examMatch && !hasCompletedExam ? 1 : 0;
+      const testCount = midRemaining + examRemaining;
+
+      onTestCountChange(testCount);
+      return () => {
+        onTestCountChange(-testCount);
+      };
+    }
+  }, [
+    shouldDisplay,
+    midMatch,
+    examMatch,
+    hasCompletedMidTest,
+    hasCompletedExam,
+    onTestCountChange,
+  ]);
+
+  return <SubjectCard subject={subject} dept={dept} classInfo={classInfo} />;
+};
+
+const ClassSubjectScreen: FC<
+  iProps & {
+    classInfo?: any;
+    parentLoading?: boolean;
+    onLoadingStateChange?: (loading: boolean, settled: number, total: number) => void;
+  }
+> = ({
   props,
   onTestCountChange,
   dept,
   classInfo,
+  parentLoading,
+  onLoadingStateChange,
 }) => {
-  const { subjectData } = useClassSubject(props!);
-  console.log("subjectData", subjectData);
-  const [visibleSubjectCount, setVisibleSubjectCount] = useState(0);
+  const { subjectData, isLoading: subjectLoading } = useClassSubject(props!);
+  const [visibleSubjects, setVisibleSubjects] = useState<
+    Record<string, boolean>
+  >({});
+  const [settledSubjects, setSettledSubjects] = useState<
+    Record<string, boolean>
+  >({});
 
   // Do not clear localStorage on mount to avoid wiping in-progress exams for users
 
-  const hasSubjects = subjectData?.classSubjects?.length > 0;
+  const subjectsList: any[] = subjectData?.classSubjects || [];
+  const hasSubjects = subjectsList.length > 0;
 
-  // Component to track visible subjects and count total tests
-  const SubjectCardWithCounter: FC<{
-    subject: any;
-    onTestCountChange: (count: number) => void;
-  }> = ({ subject, onTestCountChange }) => {
-    const { examination } = useExamination(subject?._id);
-    const { midTest } = useMidTest(subject?._id);
-    const { studentInfo } = useStudentInfo();
-    const { schoolAnnouncement } = useSchoolAnnouncement(
-      studentInfo?.schoolIDs
-    );
-    const normalize = (val: any) =>
-      String(val || "")
-        .trim()
-        .toLowerCase();
-    const currentTerm = normalize(
-      classInfo?.presentTerm || schoolAnnouncement?.presentTerm
-    );
-    const currentSession = normalize(schoolAnnouncement?.presentSession);
+  const handleSubjectSettled = useCallback(
+    (subjectId: string, settled: boolean) => {
+      if (!subjectId) return;
+      setSettledSubjects((prev) => {
+        if (prev[subjectId] === settled) return prev;
+        return { ...prev, [subjectId]: settled };
+      });
+    },
+    []
+  );
 
-    const examDept = String(examination?.quiz?.instruction?.dept || "")
-      .toLowerCase()
-      .trim();
-    const midDept = String(midTest?.quiz?.instruction?.dept || "")
-      .toLowerCase()
-      .trim();
-    const normalizedFilter = String(dept || "")
-      .toLowerCase()
-      .trim();
+  const handleSubjectVisibility = useCallback(
+    (subjectId: string, visible: boolean) => {
+      if (!subjectId) return;
+      setVisibleSubjects((prev) => {
+        if (Boolean(prev[subjectId]) === visible) return prev;
+        return { ...prev, [subjectId]: visible };
+      });
+    },
+    []
+  );
 
-    const matchesDept =
-      !normalizedFilter ||
-      examDept === normalizedFilter ||
-      midDept === normalizedFilter;
-
-    const midMatch =
-      !!midTest?.startMidTest &&
-      matchesCurrentAssessmentPeriod(midTest, currentTerm, currentSession);
-
-    const examMatch =
-      !!examination?.startExam &&
-      matchesCurrentAssessmentPeriod(examination, currentTerm, currentSession);
-
-    const shouldDisplay = (midMatch || examMatch) && matchesDept;
-
-    const { performance } = useStudentPerfomance(studentInfo?._id);
-
-    // Only mark done if the student completed THIS TERM's active exam/midTest
-    const activeExamID = examination?._id?.toString?.();
-    const activeMidTestID = midTest?._id?.toString?.();
-
-    // Check specific completion flags for this subject by quizID
-    const hasCompletedMidTest = Boolean(
-      activeMidTestID &&
-        performance?.performance?.some(
-          (perf: any) => perf?.quizDone && perf?.quizID === activeMidTestID
-        )
-    );
-
-    const hasCompletedExam = Boolean(
-      activeExamID &&
-        performance?.performance?.some(
-          (perf: any) => perf?.quizDone && perf?.quizID === activeExamID
-        )
-    );
-
-    const hasCompletedTest = Boolean(
-      (midTest?.startMidTest && hasCompletedMidTest) ||
-        (examination?.startExam && hasCompletedExam)
-    );
-
-    useEffect(() => {
-      if (shouldDisplay) {
-        setVisibleSubjectCount((prev) => prev + 1);
-
-        // compute remaining tests individually: mid + exam
-        const midRemaining = midMatch && !hasCompletedMidTest ? 1 : 0;
-        const examRemaining = examMatch && !hasCompletedExam ? 1 : 0;
-
-        const testCount = midRemaining + examRemaining;
-
-        onTestCountChange(testCount);
-      }
-      return () => {
-        if (shouldDisplay) {
-          setVisibleSubjectCount((prev) => prev - 1);
-
-          const midRemaining = midMatch && !hasCompletedMidTest ? 1 : 0;
-          const examRemaining = examMatch && !hasCompletedExam ? 1 : 0;
-          const testCount = midRemaining + examRemaining;
-
-          onTestCountChange(-testCount);
-        }
-      };
-    }, [
-      shouldDisplay,
-      midTest?.startMidTest,
-      examination?.startExam,
-      hasCompletedMidTest,
-      hasCompletedExam,
-      dept,
-      currentTerm,
-      currentSession,
-      examination?.quiz?.instruction?.dept,
-      midTest?.quiz?.instruction?.dept,
-    ]);
-
-    return <SubjectCard subject={subject} dept={dept} classInfo={classInfo} />;
-  };
+  const visibleSubjectCount = hasSubjects
+    ? subjectsList.filter((s: any) => visibleSubjects[String(s?._id)] === true)
+        .length
+    : 0;
+  const settledCount = hasSubjects
+    ? subjectsList.filter((s: any) => settledSubjects[String(s?._id)] === true)
+        .length
+    : 0;
+  const allSubjectsSettled =
+    !hasSubjects || settledCount === subjectsList.length;
+  const isFetchingSubjects = Boolean(
+    (parentLoading && !hasSubjects) ||
+      (props && subjectLoading && !hasSubjects) ||
+      (hasSubjects && visibleSubjectCount === 0 && !allSubjectsSettled)
+  );
 
   useEffect(() => {
-    setVisibleSubjectCount(0);
+    onLoadingStateChange?.(
+      isFetchingSubjects,
+      settledCount,
+      subjectsList.length
+    );
+  }, [
+    isFetchingSubjects,
+    settledCount,
+    subjectsList.length,
+    onLoadingStateChange,
+  ]);
+
+  useEffect(() => {
+    setVisibleSubjects({});
+    setSettledSubjects({});
   }, [subjectData]);
 
-  const handleTestCountChange = (count: number) => {
-    if (onTestCountChange) {
-      onTestCountChange(count);
-    }
-  };
+  const handleTestCountChange = useCallback(
+    (count: number) => {
+      if (onTestCountChange) {
+        onTestCountChange(count);
+      }
+    },
+    [onTestCountChange]
+  );
 
   return (
     <div>
       {hasSubjects ? (
         <>
           <div className="mt-1 w-full gap-2 grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3">
-            {subjectData.classSubjects.map((subject: any) => (
+            {subjectsList.map((subject: any) => (
               <SubjectCardWithCounter
                 key={subject?._id}
                 subject={subject}
+                dept={dept}
+                classInfo={classInfo}
                 onTestCountChange={handleTestCountChange}
+                onVisibilityChange={handleSubjectVisibility}
+                onSettledChange={handleSubjectSettled}
               />
             ))}
           </div>
-          {visibleSubjectCount === 0 && (
+          {!isFetchingSubjects && visibleSubjectCount === 0 && (
             <div className="flex flex-col items-center justify-center px-4 py-1 mt-3">
               <FaCheckDouble size={13} />
               <p className="mt-3 text-[12px] font-medium">
@@ -344,7 +421,25 @@ const ClassSubjectScreen: FC<iProps & { classInfo?: any }> = ({
               </p>
             </div>
           )}
+          {isFetchingSubjects && visibleSubjectCount === 0 && (
+            <div className="flex flex-col items-center justify-center px-4 py-8 mt-3 text-blue-950">
+              <FaSpinner size={22} className="animate-spin" />
+              <p className="mt-3 text-sm font-medium">
+                Loading Tests &amp; Examinations...
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                Checking {settledCount} of {subjectsList.length} subjects...
+              </p>
+            </div>
+          )}
         </>
+      ) : isFetchingSubjects ? (
+        <div className="flex flex-col items-center justify-center px-4 py-8 mt-3 text-blue-950">
+          <FaSpinner size={22} className="animate-spin" />
+          <p className="mt-3 text-sm font-medium">
+            Loading classroom subjects...
+          </p>
+        </div>
       ) : (
         <div className="flex flex-col items-center justify-center px-4 py-1 mt-3">
           <FaCheckDouble size={13} />
@@ -356,26 +451,57 @@ const ClassSubjectScreen: FC<iProps & { classInfo?: any }> = ({
 };
 
 const MyClassRoomTestExamScreen = () => {
-  const { studentInfo } = useStudentInfo();
+  const { studentInfo, isLoading: studentLoading } = useStudentInfo();
   const [classInfo, setClassInfo] = useState<any>();
   const [totalAvailableTests, setTotalAvailableTests] = useState(0);
-  const { oneClass } = useReadOneClassInfo(studentInfo?.presentClassID);
+  const { oneClass, isLoading: classLoading } = useReadOneClassInfo(
+    studentInfo?.presentClassID
+  );
+  const [subjectsLoading, setSubjectsLoading] = useState<boolean>(false);
 
   const [dept, setDept] = useState<string>("");
+
+  const handleLoadingStateChange = useCallback(
+    (loading: boolean) => {
+      setSubjectsLoading(loading);
+    },
+    []
+  );
+
+  const handleTotalCountChange = useCallback((count: number) => {
+    setTotalAvailableTests((prev) => prev + count);
+  }, []);
+
+  const isBaseLoading = Boolean(
+    (!studentInfo && studentLoading) ||
+      (studentInfo?.presentClassID && !oneClass && classLoading)
+  );
+  const isPageLoading = isBaseLoading || subjectsLoading;
 
   return (
     <div className="text-blue-950">
       <LittleHeader name="My ClassRoom Details" />
       <div>
         Class:{" "}
-        <span className="font-semibold italic">{oneClass?.className}</span>
+        <span className="font-semibold italic">
+          {oneClass?.className || (isBaseLoading ? "Loading..." : "")}
+        </span>
       </div>
 
       <div className="w-full text-blue-950 h-[90px] rounded-lg border flex justify-between overflow-hidden">
         <div className="text-[15px] bg-blue-950 text-white w-[160px] md:w-[300px] px-4 py-2 rounded-lg">
           <div>Total Mid-Tests and Examinations</div>
           <div className="text-[35px] font-medium">
-            {totalAvailableTests} <span className="text-[20px]">Available</span>
+            {isPageLoading && totalAvailableTests === 0 ? (
+              <span className="inline-flex items-center gap-2 text-[20px]">
+                <FaSpinner className="animate-spin" /> Loading...
+              </span>
+            ) : (
+              <>
+                {totalAvailableTests}{" "}
+                <span className="text-[20px]">Available</span>
+              </>
+            )}
           </div>
         </div>
         <div className="px-4 py-1 rounded-lg text-center flex items-end flex-col">
@@ -461,9 +587,9 @@ const MyClassRoomTestExamScreen = () => {
           dept={dept}
           props={oneClass?._id}
           classInfo={oneClass}
-          onTestCountChange={(count) => {
-            setTotalAvailableTests((prev) => prev + count);
-          }}
+          parentLoading={isBaseLoading}
+          onLoadingStateChange={handleLoadingStateChange}
+          onTestCountChange={handleTotalCountChange}
         />
       </div>
     </div>

@@ -1,18 +1,23 @@
 import { FC } from "react";
 import lodash from "lodash";
+import { FaSpinner } from "react-icons/fa6";
 import { useClassTimeTable } from "../../../pages/hook/useSchoolAuth";
 
 interface iProps {
   props?: any;
+  parentLoading?: boolean;
 }
 
 const daysData = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 
-const TimeTableScreen: FC<iProps> = ({ props }) => {
-  const { timetbale } = useClassTimeTable(props!);
+const TimeTableScreen: FC<iProps> = ({ props, parentLoading }) => {
+  const { timetbale, isLoading } = useClassTimeTable(props!);
 
   const dataTime = Object.values(
     lodash.groupBy(timetbale?.data?.timeTable, "day")
+  );
+  const isFetching = Boolean(
+    (parentLoading || (props && isLoading)) && dataTime.length === 0
   );
 
   return (
@@ -51,7 +56,13 @@ const TimeTableScreen: FC<iProps> = ({ props }) => {
               ))}
             </div>
 
-            <div className="">
+            <div className="w-full">
+              {isFetching ? (
+                <div className="flex items-center gap-2 px-6 py-10 text-[13px] font-medium text-blue-950">
+                  <FaSpinner size={15} className="animate-spin" />
+                  <span>Loading timetable...</span>
+                </div>
+              ) : null}
               {dataTime?.map((props: any, i: number) => (
                 <div
                   key={i}

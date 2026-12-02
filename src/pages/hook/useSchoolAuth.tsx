@@ -695,8 +695,8 @@ export const useClassSubjects = (classID: string) => {
     };
   }, []);
 
-  const { data: readSubject, mutate } = useSWR(
-    `api/view-class-info/${classID}`,
+  const { data: readSubject, isLoading, mutate } = useSWR(
+    classID ? x : null,
     () => {
       return getClassSubjects(classID!).then((res) => {
         return res?.data?.classSubjects;
@@ -714,7 +714,7 @@ export const useClassSubjects = (classID: string) => {
     mutate(newData, false);
   };
 
-  return { readSubject, mutate: handleUpdate };
+  return { readSubject, isLoading, mutate: handleUpdate };
 };
 
 export const useClassTimeTable = (classID: string) => {
@@ -736,8 +736,8 @@ export const useClassTimeTable = (classID: string) => {
     };
   }, []);
 
-  const { data: timetbale, mutate } = useSWR(
-    `api/view-time-table/${classID}`,
+  const { data: timetbale, isLoading, mutate } = useSWR(
+    classID ? x : null,
     () => {
       return getClassTimeTable(classID!).then((res) => {
         return res;
@@ -755,7 +755,7 @@ export const useClassTimeTable = (classID: string) => {
     mutate(newData, false);
   };
 
-  return { timetbale, mutate: handleUpdate };
+  return { timetbale, isLoading, mutate: handleUpdate };
 };
 
 export const useSchoolStudents = (schoolID: string) => {
