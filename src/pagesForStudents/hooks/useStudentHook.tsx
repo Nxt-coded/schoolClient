@@ -232,7 +232,7 @@ export const useStudentInfo = () => {
   }, []);
 
   const { data: studentInfo, mutate } = useSWR(
-    x,
+    dataID ? x : null,
     () => {
       return viewStduentDetail(dataID!).then((res: any) => {
         console.log("studentInfo-hook", res);
@@ -240,8 +240,8 @@ export const useStudentInfo = () => {
       });
     },
     {
-      revalidateOnFocus: false,
-      revalidateOnReconnect: false,
+      revalidateOnFocus: true,
+      revalidateOnReconnect: true,
       refreshInterval: 0,
       revalidateOnMount: true,
     }

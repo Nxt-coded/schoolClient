@@ -178,15 +178,15 @@ export const useClassSubject = (classID: string) => {
   }, []);
 
   const { data: subjectData, mutate } = useSWR(
-    x,
+    classID ? x : null,
     () => {
       return readClassInfoSubject(classID!).then((res: any) => {
         return res.data;
       });
     },
     {
-      revalidateOnFocus: false,
-      revalidateOnReconnect: false,
+      revalidateOnFocus: true,
+      revalidateOnReconnect: true,
       refreshInterval: 0,
       revalidateOnMount: true,
     }
