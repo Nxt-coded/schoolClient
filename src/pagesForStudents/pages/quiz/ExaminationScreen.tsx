@@ -557,9 +557,8 @@ const ExaminationTestScreen = () => {
 
       if (res?.status === 201) {
         toast.success(
-          `${
-            quizData?.status?.charAt(0).toUpperCase() +
-            quizData?.status.slice(1)
+          `${quizData?.status?.charAt(0).toUpperCase() +
+          quizData?.status.slice(1)
           } submitted successfully`
         );
         // cleanup storage only after successful submission
@@ -587,7 +586,7 @@ const ExaminationTestScreen = () => {
           const startedKeyGuest = examStartedKey(guestSessionId);
           localStorage.removeItem(startedKeyStudent);
           localStorage.removeItem(startedKeyGuest);
-        } catch (e) {}
+        } catch (e) { }
         setIsSubmitted(true);
         navigate(`/confirm-quiz-take/${examID}`, {
           state: {
@@ -625,7 +624,7 @@ const ExaminationTestScreen = () => {
     try {
       const stored = localStorage.getItem(examQuestionsKey(storageId));
       if (stored) return JSON.parse(stored);
-    } catch (e) {}
+    } catch (e) { }
     // fallback to original questions until start pressed
     return myQuizData?.question ?? [];
   });
@@ -741,7 +740,7 @@ const ExaminationTestScreen = () => {
           savedAns = JSON.parse(
             localStorage.getItem(storageKeyAnswers) || "null"
           );
-        } catch (e) {}
+        } catch (e) { }
 
         const sourceQuestions = myQuizData?.question ?? [];
         if (
@@ -763,8 +762,8 @@ const ExaminationTestScreen = () => {
             savedRandomizeRaw !== null
               ? savedRandomizeRaw !== String(shouldShuffle)
               : hasValidSaved &&
-                !shouldShuffle &&
-                !areQuestionOrdersEqual(savedQuestions, expectedQuestions);
+              !shouldShuffle &&
+              !areQuestionOrdersEqual(savedQuestions, expectedQuestions);
 
           if (!hasValidSaved || randomizeMismatch) {
             if (hasValidSaved && savedAns) {
@@ -825,7 +824,7 @@ const ExaminationTestScreen = () => {
         setCurrentQuestion(0);
         setReadQuestion(myQuizData?.question ?? []);
       }
-    } catch (e) {}
+    } catch (e) { }
   }, [myQuizData, quizData?.randomize, storageId, roundID]);
 
   // do not clear countdown or examQuestions here so reloads won't reset the timer
@@ -864,7 +863,7 @@ const ExaminationTestScreen = () => {
           localStorage.getItem(examAnswersKey(storageId)) || "null"
         );
       return extractAnswersFromSaved(selected);
-    } catch (e) {}
+    } catch (e) { }
     return {};
   })();
   const [answers, setAnswers] = useState(initialAnswersFromStorage);
@@ -910,7 +909,7 @@ const ExaminationTestScreen = () => {
             // optionally remove guest key: localStorage.removeItem(guestKey);
           }
         }
-      } catch (e) {}
+      } catch (e) { }
     } catch (e) {
       // ignore
     }
@@ -1066,8 +1065,8 @@ const ExaminationTestScreen = () => {
             savedRandomizeRaw !== null
               ? savedRandomizeRaw !== String(shouldShuffle)
               : hasValidSaved &&
-                !shouldShuffle &&
-                !areQuestionOrdersEqual(parsedExisting, expectedQuestions);
+              !shouldShuffle &&
+              !areQuestionOrdersEqual(parsedExisting, expectedQuestions);
 
           if (hasValidSaved && !randomizeMismatch) {
             setReadQuestion(parsedExisting);
@@ -1118,7 +1117,7 @@ const ExaminationTestScreen = () => {
           setAnswers({});
           setState({});
           setCurrentQuestion(0);
-        } catch (e) {}
+        } catch (e) { }
 
         localStorage.setItem(key, JSON.stringify(expectedQuestions));
         localStorage.setItem(randomizeKey, String(shouldShuffle));
@@ -1178,14 +1177,14 @@ const ExaminationTestScreen = () => {
     const textHash =
       typeof question.question === "string"
         ? question.question
-            .split("")
-            .reduce((acc, c) => acc + c.charCodeAt(0), 0)
+          .split("")
+          .reduce((acc, c) => acc + c.charCodeAt(0), 0)
         : 0;
     const seed =
       (questionId
         ? String(questionId)
-            .split("")
-            .reduce((a, c) => a + c.charCodeAt(0), 0)
+          .split("")
+          .reduce((a, c) => a + c.charCodeAt(0), 0)
         : questionIndex * 1000) + textHash;
 
     // Fisher-Yates shuffle with seeded random
@@ -1249,9 +1248,8 @@ const ExaminationTestScreen = () => {
         <LittleHeader
           name={
             quizData
-              ? `${quizData?.term || ""} ${quizData?.subjectTitle} ${
-                  quizData?.status
-                } Screen`
+              ? `${quizData?.term || ""} ${quizData?.subjectTitle} ${quizData?.status
+              } Screen`
               : "Loading Screen's Info"
           }
         />
@@ -1330,7 +1328,7 @@ const ExaminationTestScreen = () => {
                       try {
                         // auto-submit when timer ends
                         handleSubmit();
-                      } catch (e) {}
+                      } catch (e) { }
                     }}
                     storageKey={countdownKey}
                   />
@@ -1342,137 +1340,124 @@ const ExaminationTestScreen = () => {
           {/* Quiz Content */}
           <div className="min-h-0 w-full min-w-0 flex-1 overflow-y-auto overscroll-contain lg:flex-none lg:overflow-visible">
             <div className="flex w-full min-w-0 justify-center">
-            {start && (
-              <div className="flex w-full min-w-0 justify-center">
-                <div className="w-full min-w-0 max-w-[700px] rounded-lg bg-white p-4 shadow-xl sm:p-8">
-                  <div className="mb-6">
-                    <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                      <h1 className="text-sm font-bold text-gray-800">
-                        CBT Examination Progress
-                      </h1>
-                      <span className="text-sm text-gray-600">
-                        Answered: {getAnsweredCount()}/{readQuestion?.length}
-                      </span>
-                    </div>
-                    <div className="w-full bg-gray-200 rounded-full h-2 mb-4">
-                      <div
-                        className="bg-blue-950 h-2 rounded-full transition-all duration-300"
-                        style={{
-                          width: `${
-                            ((currentQuestion + 1) / readQuestion?.length) * 100
-                          }%`,
-                        }}
-                      ></div>
-                    </div>
-                    <div className="flex max-w-full gap-2 overflow-x-auto pb-2">
-                      {readQuestion.map((q, index) => (
-                        <button
-                          key={index}
-                          onClick={() => setCurrentQuestion(index)}
-                          className={`h-11 w-11 shrink-0 rounded-lg font-semibold transition-all ${
-                            currentQuestion === index
+              {start && (
+                <div className="flex w-full min-w-0 justify-center">
+                  <div className="w-full min-w-0 max-w-[700px] rounded-lg bg-white p-4 shadow-xl sm:p-8">
+                    <div className="mb-6">
+                      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                        <h1 className="text-sm font-bold text-gray-800">
+                          CBT Examination Progress
+                        </h1>
+                        <span className="text-sm text-gray-600">
+                          Answered: {getAnsweredCount()}/{readQuestion?.length}
+                        </span>
+                      </div>
+                      <div className="w-full bg-gray-200 rounded-full h-2 mb-4">
+                        <div
+                          className="bg-blue-950 h-2 rounded-full transition-all duration-300"
+                          style={{
+                            width: `${((currentQuestion + 1) / readQuestion?.length) * 100
+                              }%`,
+                          }}
+                        ></div>
+                      </div>
+                      <div className="flex max-w-full gap-2 overflow-x-auto pb-2">
+                        {readQuestion.map((q, index) => (
+                          <button
+                            key={index}
+                            onClick={() => setCurrentQuestion(index)}
+                            className={`h-11 w-11 shrink-0 rounded-lg font-semibold transition-all ${currentQuestion === index
                               ? "bg-blue-950 text-white ring-2 ring--blue-900"
                               : answers[index] !== undefined
-                              ? "bg-green-500 text-white hover:bg-green-600"
-                              : "bg-gray-200 text-gray-600 hover:bg-gray-300"
-                          }`}
-                          title={
-                            answers[index] !== undefined
-                              ? "Answered"
-                              : "Not answered"
-                          }
-                          aria-label={`Go to question ${index + 1}`}
-                        >
-                          {index + 1}
-                        </button>
-                      ))}
+                                ? "bg-green-500 text-white hover:bg-green-600"
+                                : "bg-gray-200 text-gray-600 hover:bg-gray-300"
+                              }`}
+                            title={
+                              answers[index] !== undefined
+                                ? "Answered"
+                                : "Not answered"
+                            }
+                            aria-label={`Go to question ${index + 1}`}
+                          >
+                            {index + 1}
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                  </div>
 
-                  <div className="mb-8">
-                    <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-sm font-semibold text-blue-950">
-                        Question {currentQuestion + 1} of {readQuestion?.length}
-                      </span>
-                      {answers[currentQuestion] !== undefined && (
-                        <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded">
-                          Answered
+                    <div className="mb-8">
+                      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-sm font-semibold text-blue-950">
+                          Question {currentQuestion + 1} of {readQuestion?.length}
                         </span>
-                      )}
-                    </div>
-                    <div className="mb-6 break-words text-2xl font-medium text-gray-800 [overflow-wrap:anywhere] sm:text-4xl">
-                      {(readQuestion[currentQuestion]?.sectionContext ||
-                        readQuestion[currentQuestion]?.passage) && (
-                        <section
-                          aria-label="Section instructions and passage"
-                          className="sticky top-2 z-10 mb-6 max-h-[35vh] overflow-y-auto rounded-lg border border-blue-200 bg-blue-50 p-4 text-base shadow-sm"
-                        >
-                          {readQuestion[currentQuestion]?.sectionContext && (
-                            <>
-                              <h3 className="mb-2 text-sm font-bold text-blue-950">
-                                Section instructions
-                              </h3>
-                              <div className="whitespace-pre-wrap break-words leading-relaxed text-gray-800">
-                                <MathRenderer
-                                  text={
-                                    readQuestion[currentQuestion]
-                                      ?.sectionContext
-                                  }
-                                />
-                              </div>
-                            </>
-                          )}
-                          {readQuestion[currentQuestion]?.passage && (
-                            <>
-                              <h3 className="mb-2 mt-4 text-sm font-bold text-blue-950">
-                                Passage
-                              </h3>
-                              <div className="whitespace-pre-wrap break-words leading-relaxed text-gray-800">
-                                <MathRenderer
-                                  text={readQuestion[currentQuestion]?.passage}
-                                />
-                              </div>
-                            </>
-                          )}
-                        </section>
-                      )}
-                      <span className="min-h-[160px] text-lg text-gray-800">
-                        <MathRenderer
-                          text={ 
-                          //  false
-                           readQuestion[currentQuestion]?.question?.includes(
+                        {answers[currentQuestion] !== undefined && (
+                          <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded">
+                            Answered
+                          </span>
+                        )}
+                      </div>
+                      <div className="mb-6 break-words text-2xl font-medium text-gray-800 [overflow-wrap:anywhere] sm:text-4xl">
+                        {/* {(readQuestion[currentQuestion]?.sectionContext ||
+                          readQuestion[currentQuestion]?.passage) && (
+                            <section
+                              aria-label="Section instructions and passage"
+                              className="sticky top-2 z-10 mb-6 max-h-[35vh] overflow-y-auto rounded-lg border border-blue-200 bg-blue-50 p-4 text-base shadow-sm"
+                            >
+                              {readQuestion[currentQuestion]?.sectionContext && (
+                                <>
+                                   
+                                </>
+                              )}
+                              {readQuestion[currentQuestion]?.passage && (
+                                <>
+                                  <h3 className="mb-2 mt-4 text-sm font-bold text-blue-950">
+                                    Passage
+                                  </h3>
+                                  <div className="whitespace-pre-wrap break-words leading-relaxed text-gray-800">
+                                    <MathRenderer
+                                      text={readQuestion[currentQuestion]?.passage}
+                                    />
+                                  </div>
+                                </>
+                              )}
+                            </section>
+                          )} */}
+                        <span className="min-h-[160px] text-lg text-gray-800">
+                          <MathRenderer
+                            text={
+                              //  false
+                              readQuestion[currentQuestion]?.question?.includes(
                                 "https"
                               )
-                           ? readQuestion[currentQuestion]?.question
-                            .slice(
-                              0,
-                              readQuestion[currentQuestion]?.question?.indexOf(
-                                "https"
-                              )
-                            )
-                            .trim() 
-                            :
-                            readQuestion[currentQuestion]?.question
-                           
-                          
-                          }
-                        />
-                      </span>
-                    </div>
-                    {readQuestion[currentQuestion]?.question.includes(
-                      "https"
-                    ) && (
-                      <img
-                        src={`https://${
-                          readQuestion[currentQuestion]?.question.split(
-                            "https://"
-                          )[1]
-                        }`}
-                        alt="Question illustration"
-                        className="h-auto max-w-full object-contain"
-                      />
-                    )}
-                    {/* {readQuestion[currentQuestion]?.images && (
+                                ? readQuestion[currentQuestion]?.question
+                                  .slice(
+                                    0,
+                                    readQuestion[currentQuestion]?.question?.indexOf(
+                                      "https"
+                                    )
+                                  )
+                                  .trim()
+                                :
+                                readQuestion[currentQuestion]?.question
+
+
+                            }
+                          />
+                        </span>
+                      </div>
+                      {readQuestion[currentQuestion]?.question.includes(
+                        "https"
+                      ) && (
+                          <img
+                            src={`https://${readQuestion[currentQuestion]?.question.split(
+                              "https://"
+                            )[1]
+                              }`}
+                            alt="Question illustration"
+                            className="h-auto max-w-full object-contain"
+                          />
+                        )}
+                      {/* {readQuestion[currentQuestion]?.images && (
                       <div>
                         <br />
                         {readQuestion[currentQuestion]?.images?.map(
@@ -1484,115 +1469,111 @@ const ExaminationTestScreen = () => {
                       </div>
                     )} */}
 
-                    {/* Options */}
-                    <div className="mt-8" />
-                    <div
-                      // className="space-y-3"
-                      className="grid grid-cols-1 sm:grid-cols-1 gap-4"
-                    >
-                      {getShuffledOptions(
-                        readQuestion[currentQuestion],
-                        currentQuestion
-                      ).map(({ option, originalIndex }, displayIndex) => (
-                        <button
-                          key={displayIndex}
-                          onClick={() => {
-                            // Use originalIndex to maintain correct answer tracking
-                            handleAnswerSelect(originalIndex);
-                            setState((prev) => ({
-                              ...prev,
-                              [currentQuestion]: option,
-                            }));
-                          }}
-                          className={`w-full text-left p-4 rounded-lg border-2 transition-all ${
-                            answers[currentQuestion] === originalIndex
+                      {/* Options */}
+                      <div className="mt-8" />
+                      <div
+                        // className="space-y-3"
+                        className="grid grid-cols-1 sm:grid-cols-1 gap-4"
+                      >
+                        {getShuffledOptions(
+                          readQuestion[currentQuestion],
+                          currentQuestion
+                        ).map(({ option, originalIndex }, displayIndex) => (
+                          <button
+                            key={displayIndex}
+                            onClick={() => {
+                              // Use originalIndex to maintain correct answer tracking
+                              handleAnswerSelect(originalIndex);
+                              setState((prev) => ({
+                                ...prev,
+                                [currentQuestion]: option,
+                              }));
+                            }}
+                            className={`w-full text-left p-4 rounded-lg border-2 transition-all ${answers[currentQuestion] === originalIndex
                               ? "border-blue-950 bg-blue-50"
                               : "border-gray-200 hover:border-blue-300 hover:bg-gray-50"
-                          }`}
-                        >
-                          <div className="flex min-w-0 items-start">
-                            <div
-                              className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 mr-3 ${
-                                answers[currentQuestion] === originalIndex
+                              }`}
+                          >
+                            <div className="flex min-w-0 items-start">
+                              <div
+                                className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 mr-3 ${answers[currentQuestion] === originalIndex
                                   ? "border-blue-950 bg-blue-950"
                                   : "border-gray-300"
-                              }`}
-                            >
-                              {answers[currentQuestion] === originalIndex && (
-                                <div className="w-2 h-2 bg-white rounded-full"></div>
-                              )}
+                                  }`}
+                              >
+                                {answers[currentQuestion] === originalIndex && (
+                                  <div className="w-2 h-2 bg-white rounded-full"></div>
+                                )}
+                              </div>
+                              <span className="min-w-0 break-words text-gray-700 [overflow-wrap:anywhere]">
+                                {<MathRenderer text={option} />}
+                              </span>
                             </div>
-                            <span className="min-w-0 break-words text-gray-700 [overflow-wrap:anywhere]">
-                              {<MathRenderer text={option} />}
-                            </span>
-                          </div>
-                        </button>
-                      ))}
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                  </div>
 
-                  <div className="grid grid-cols-2 gap-3">
-                    <button
-                      onClick={handlePrevious}
-                      disabled={currentQuestion === 0}
-                      className={`flex min-h-11 items-center justify-center rounded-lg px-2 py-2 text-sm transition-colors sm:px-4 ${
-                        currentQuestion === 0
+                    <div className="grid grid-cols-2 gap-3">
+                      <button
+                        onClick={handlePrevious}
+                        disabled={currentQuestion === 0}
+                        className={`flex min-h-11 items-center justify-center rounded-lg px-2 py-2 text-sm transition-colors sm:px-4 ${currentQuestion === 0
                           ? "bg-gray-200 text-gray-400 cursor-not-allowed"
                           : "bg-gray-200 text-gray-700 hover:bg-gray-300"
-                      }`}
-                    >
-                      <ChevronLeft className="w-5 h-5 mr-1" />
-                      Previous
-                    </button>
+                          }`}
+                      >
+                        <ChevronLeft className="w-5 h-5 mr-1" />
+                        Previous
+                      </button>
 
-                    {currentQuestion === readQuestion?.length - 1 ? (
-                      <button
-                        onClick={() => {
-                          const allAnswered =
-                            getAnsweredCount() === readQuestion?.length;
-                          if (allAnswered) {
-                            handleSubmit();
-                          } else {
-                            setShowSubmitConfirmModal(true);
-                          }
-                        }}
-                        disabled={isSubmitting || isSubmitted}
-                        className={`min-h-11 rounded-lg px-2 py-2 text-sm transition-colors sm:px-6 ${
-                          getAnsweredCount() === readQuestion?.length
+                      {currentQuestion === readQuestion?.length - 1 ? (
+                        <button
+                          onClick={() => {
+                            const allAnswered =
+                              getAnsweredCount() === readQuestion?.length;
+                            if (allAnswered) {
+                              handleSubmit();
+                            } else {
+                              setShowSubmitConfirmModal(true);
+                            }
+                          }}
+                          disabled={isSubmitting || isSubmitted}
+                          className={`min-h-11 rounded-lg px-2 py-2 text-sm transition-colors sm:px-6 ${getAnsweredCount() === readQuestion?.length
                             ? "bg-green-600 text-white hover:bg-green-700"
                             : "bg-amber-500 text-white hover:bg-amber-600"
-                        }`}
-                      >
-                        {loading ? (
-                          <p className="flex gap-2 items-center justify-center">
-                            <FaSpinner className="text-white animate-spin " />{" "}
-                            <span>Submitting</span>{" "}
-                          </p>
-                        ) : (
-                          "Submit Examination"
-                        )}
-                      </button>
-                    ) : (
-                      <button
-                        onClick={handleNext}
-                        className="flex min-h-11 items-center justify-center rounded-lg bg-blue-950 px-2 py-2 text-sm text-white transition-colors hover:bg-blue-900 sm:px-4"
-                      >
-                        Next
-                        <ChevronRight className="w-5 h-5 ml-2" />
-                      </button>
-                    )}
-                  </div>
+                            }`}
+                        >
+                          {loading ? (
+                            <p className="flex gap-2 items-center justify-center">
+                              <FaSpinner className="text-white animate-spin " />{" "}
+                              <span>Submitting</span>{" "}
+                            </p>
+                          ) : (
+                            "Submit Examination"
+                          )}
+                        </button>
+                      ) : (
+                        <button
+                          onClick={handleNext}
+                          className="flex min-h-11 items-center justify-center rounded-lg bg-blue-950 px-2 py-2 text-sm text-white transition-colors hover:bg-blue-900 sm:px-4"
+                        >
+                          Next
+                          <ChevronRight className="w-5 h-5 ml-2" />
+                        </button>
+                      )}
+                    </div>
 
-                  {currentQuestion === readQuestion?.length - 1 &&
-                    getAnsweredCount() !== readQuestion?.length && (
-                      <p className="text-center text-sm text-red-500 font-semibold uppercase mt-4">
-                        Please Note that, one or more <br />
-                        questions are unanswered.
-                      </p>
-                    )}
+                    {currentQuestion === readQuestion?.length - 1 &&
+                      getAnsweredCount() !== readQuestion?.length && (
+                        <p className="text-center text-sm text-red-500 font-semibold uppercase mt-4">
+                          Please Note that, one or more <br />
+                          questions are unanswered.
+                        </p>
+                      )}
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
             </div>
           </div>
         </div>
