@@ -15,12 +15,19 @@ const Correction = () => {
   const [state, setState] = useState(0);
   let correctAnswer: Array<string> = [];
 
-  const getNumberOfQuestions = (): number => {
-    return sevenData?.data?.length > 60 ? 60 : sevenData?.data?.length;
-  };
+  const displayedQuestions = Array.isArray(sevenData?.data)
+    ? [...sevenData.data]
+        .sort(
+          (a: any, b: any) =>
+            (a?.questionNumber ?? 0) - (b?.questionNumber ?? 0)
+        )
+        .slice(0, 60)
+    : [];
 
-  for (let i = 0; i < getNumberOfQuestions(); i++) {
-    correctAnswer.push(sevenData?.data[i]?.answer);
+  const getNumberOfQuestions = (): number => displayedQuestions.length;
+
+  for (let i = 0; i < displayedQuestions.length; i++) {
+    correctAnswer.push(displayedQuestions[i]?.answer);
   }
 
   useEffect(() => {
@@ -46,7 +53,8 @@ const Correction = () => {
     return <QuizLoad />;
   }
 
-  const questions: any[] = Object.entries(sevenData.data[state]?.option || {});
+  const currentItem = displayedQuestions[state];
+  const questions: any[] = Object.entries(currentItem?.option || {});
 
   return (
     <div>
@@ -60,7 +68,8 @@ const Correction = () => {
               {chosenAnswers.some(
                 (chosen) =>
                   chosen[0] === state.toString() &&
-                  chosen[1] === correctAnswer[state]
+                  String(chosen[1] ?? "").trim().toLowerCase() ===
+                    String(correctAnswer[state] ?? "").trim().toLowerCase()
               ) ? (
                 <span className="text-green-500">Correct</span>
               ) : (
@@ -70,13 +79,13 @@ const Correction = () => {
           </div>
 
           <div className="text-blue-950 my-5">
-            {typeof sevenData?.data[state]?.question !== "undefined" ? (
+            {typeof currentItem?.question !== "undefined" ? (
               <>
                 <span className="font-bold">Instruction: </span>{" "}
-                {sevenData?.data[state]?.section}
+                {currentItem?.section}
                 <div
                   dangerouslySetInnerHTML={{
-                    __html: sevenData?.data[state]?.question,
+                    __html: currentItem?.question,
                   }}
                 />{" "}
               </>
@@ -94,7 +103,8 @@ const Correction = () => {
                   </div>
                   <div className="flex gap-4">
                     {el[1]!}{" "}
-                    {correctAnswer[state] === el[0] ? (
+                    {String(correctAnswer[state] ?? "").trim().toLowerCase() ===
+                    String(el[0] ?? "").trim().toLowerCase() ? (
                       <GiCheckMark className="text-green-500" size={20} />
                     ) : (
                       <BsX className="text-red-500" size={20} />
@@ -107,11 +117,11 @@ const Correction = () => {
           <div className="w-full bg-gray-100 min-h-[100px] mt-10 rounded-lg p-4">
             <h3 className="text-[20px] font-bold">Explanation</h3>
             <p className="mt-3">
-              {sevenData?.data[state]?.solution
-                ? sevenData?.data[state]?.solution
-                : `The answer is ${sevenData?.data[
-                    state
-                  ]?.answer.toUpperCase()}`}
+              {currentItem?.solution
+                ? currentItem?.solution
+                : `The answer is ${String(
+                    currentItem?.answer || ""
+                  ).toUpperCase()}`}
             </p>
           </div>
 
@@ -129,7 +139,9 @@ const Correction = () => {
               name="Next"
               icon={<GrFormNext />}
               onClick={() =>
-                setState((num: number) => (num < 59 ? num + 1 : num))
+                setState((num: number) =>
+                  num < displayedQuestions.length - 1 ? num + 1 : num
+                )
               }
             />
           </div>
@@ -147,7 +159,8 @@ const Correction = () => {
                     chosenAnswers.some(
                       (chosen) =>
                         chosen[0] === i.toString() &&
-                        chosen[1] === correctAnswer[i]
+                        String(chosen[1] ?? "").trim().toLowerCase() ===
+                          String(correctAnswer[i] ?? "").trim().toLowerCase()
                     )
                       ? "bg-green-400 border-green-700"
                       : "bg-[#ff0000a5] text-white border-red-900"

@@ -7,8 +7,8 @@ import axios from "axios";
 // const URL: string =
 //   import.meta.env.VITE_MAIN_URL || import.meta.env.VITE_PRODUCTION_URL;
 
-// const URL: string = "https://schoolserver-wrpc.onrender.com/api";
-const URL: string = "https://schoolserver-wrpc.onrender.com/api";
+// export const URL: string = "https://schoolserver-wrpc.onrender.com/api";
+export const URL: string = "https://schoolserver-wrpc.onrender.com/api";
 // const URL: string = "https://start-school-be.vercel.app/api";
 
 export const viewMidTestAPI = async (subjectID: string) => {
@@ -1019,7 +1019,7 @@ export const updateTeacherAvatar = async (teacherID: string, data: any) => {
 
 export const createGradeScore = async (studentID: string, data: {}) => {
   try {
-    // const URL: string = "https://schoolserver-wrpc.onrender.com/api";
+    // export const URL: string = "https://schoolserver-wrpc.onrender.com/api";
     return await axios
       .post(`${URL}/create-report-card/${studentID}`, data)
       .then((res: any) => {

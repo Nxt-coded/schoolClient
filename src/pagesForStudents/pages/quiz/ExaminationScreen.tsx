@@ -1,6 +1,10 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { isAnswerMatched } from "../../../lib/utils";
+import {
+  isQuestionAnswerCorrect,
+  resolveCorrectAnswerText,
+  stripOptionPrefix,
+} from "../../../lib/utils";
 import Button from "../../../components/reUse/Button";
 import LittleHeader from "../../../components/layout/LittleHeader";
 import { useExam, useQuiz } from "../../../pagesForTeachers/hooks/useTeacher";
@@ -463,6 +467,8 @@ const ExaminationTestScreen = () => {
   const [timeUp, setTimeUp] = useState<boolean>(false);
   const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const submittingRef = useRef<boolean>(false);
+  const [hydratedStorageKey, setHydratedStorageKey] = useState<string | null>(null);
   const [showSubmitConfirmModal, setShowSubmitConfirmModal] = useState(false);
 
   const courseID = quizData?.subjectID;
@@ -471,7 +477,10 @@ const ExaminationTestScreen = () => {
   const handleStateChange = (questionIndex: any, optionValue: any) => {
     setState((prev: any) => ({
       ...prev,
-      [questionIndex]: optionValue.trim(),
+      [questionIndex]:
+        optionValue !== undefined && optionValue !== null
+          ? String(optionValue).trim()
+          : "",
     }));
   };
 
@@ -512,23 +521,25 @@ const ExaminationTestScreen = () => {
   let timerInSeconds = timer * 3600;
 
   const handleSubmit = async () => {
-    if (isSubmitting || isSubmitted) return;
+    if (submittingRef.current || isSubmitting || isSubmitted) return;
+    submittingRef.current = true;
     setIsSubmitting(true);
     setLoading(true);
 
     try {
-      const correctAnswers = (readQuestion || myQuizData?.question || []).map(
-        (q: any) =>
-          typeof q?.answer === "string"
-            ? q.answer.trim()
-            : q?.answer?.toString?.() || ""
+      const gradedQuestions =
+        Array.isArray(readQuestion) && readQuestion.length > 0
+          ? readQuestion
+          : myQuizData?.question || [];
+      const correctAnswers = gradedQuestions.map((q: any) =>
+        resolveCorrectAnswerText(q)
       );
 
       let score = 0;
-      readQuestion?.forEach((question: any, index: number) => {
-        const correctAnswer = question.answer;
-        const studentAnswer = state[index];
-        if (isAnswerMatched(studentAnswer, correctAnswer)) score++;
+      gradedQuestions.forEach((question: any, index: number) => {
+        if (isQuestionAnswerCorrect(state[index], question, answers[index])) {
+          score++;
+        }
       });
 
       const totalForCalc = correctAnswers.length || 1;
@@ -603,6 +614,7 @@ const ExaminationTestScreen = () => {
       console.error(e);
       toast.error("Something went wrong, try again");
     } finally {
+      submittingRef.current = false;
       setLoading(false);
       setIsSubmitting(false);
     }
@@ -724,6 +736,25 @@ const ExaminationTestScreen = () => {
     // quiz data or user changes. Avoid running it on `state` or
     // `readQuestion` changes to prevent accidental resets.
     try {
+      if (studentInfo?._id) {
+        const studentStarted = localStorage.getItem(examStartedKey(studentInfo._id));
+        const guestStarted = localStorage.getItem(examStartedKey(guestSessionId));
+        if (studentStarted !== "true" && guestStarted === "true") {
+          localStorage.setItem(examStartedKey(studentInfo._id), "true");
+          const guestQ = localStorage.getItem(examQuestionsKey(guestSessionId));
+          if (guestQ && !localStorage.getItem(examQuestionsKey(studentInfo._id))) {
+            localStorage.setItem(examQuestionsKey(studentInfo._id), guestQ);
+          }
+          const guestR = localStorage.getItem(examRandomizeKey(guestSessionId));
+          if (guestR !== null && localStorage.getItem(examRandomizeKey(studentInfo._id)) === null) {
+            localStorage.setItem(examRandomizeKey(studentInfo._id), guestR);
+          }
+          const guestA = localStorage.getItem(examAnswersKey(guestSessionId));
+          if (guestA && !localStorage.getItem(examAnswersKey(studentInfo._id))) {
+            localStorage.setItem(examAnswersKey(studentInfo._id), guestA);
+          }
+        }
+      }
       const startedVal = localStorage.getItem(
         examStartedKey(studentInfo?._id || guestSessionId)
       );
@@ -910,8 +941,9 @@ const ExaminationTestScreen = () => {
           }
         }
       } catch (e) { }
+      setHydratedStorageKey(storageKeyAnswers);
     } catch (e) {
-      // ignore
+      setHydratedStorageKey(storageKeyAnswers);
     }
   }, [storageKeyAnswers, readQuestion]);
 
@@ -1000,8 +1032,8 @@ const ExaminationTestScreen = () => {
   // };
 
   useEffect(() => {
-    // Only save if exam has started
-    if (!start) return;
+    // Only save if exam has started and storage for the current key has hydrated
+    if (!start || hydratedStorageKey !== storageKeyAnswers) return;
 
     try {
       const dataToSave = {
@@ -1228,17 +1260,15 @@ const ExaminationTestScreen = () => {
   }
 
   function stripLeadingNumberFromText(text?: string) {
-    if (!text) return "";
+    if (text === undefined || text === null) return "";
     return String(text)
       .replace(/^\s*\d+\.\s*/, "")
       .trim();
   }
 
   function stripLeadingOptionLetter(text?: string) {
-    if (!text) return "";
-    return String(text)
-      .replace(/^[A-Da-d]\.\s*/, "")
-      .trim();
+    if (text === undefined || text === null) return "";
+    return stripOptionPrefix(text);
   }
 
   return (
@@ -1445,7 +1475,7 @@ const ExaminationTestScreen = () => {
                           />
                         </span>
                       </div>
-                      {readQuestion[currentQuestion]?.question.includes(
+                      {readQuestion[currentQuestion]?.question?.includes(
                         "https"
                       ) && (
                           <img
@@ -1484,10 +1514,7 @@ const ExaminationTestScreen = () => {
                             onClick={() => {
                               // Use originalIndex to maintain correct answer tracking
                               handleAnswerSelect(originalIndex);
-                              setState((prev) => ({
-                                ...prev,
-                                [currentQuestion]: option,
-                              }));
+                              handleStateChange(currentQuestion, option);
                             }}
                             className={`w-full text-left p-4 rounded-lg border-2 transition-all ${answers[currentQuestion] === originalIndex
                               ? "border-blue-950 bg-blue-50"

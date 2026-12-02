@@ -36,6 +36,7 @@ import { useTeacherInfo } from "../../hooks/useTeacher";
 import ClipLoader from "react-spinners/ClipLoader";
 import { readSchool } from "../../../pages/api/schoolAPIs";
 import { CgProfile } from "react-icons/cg";
+import LocalBackendBanner from "../../../components/static/LocalBackendBanner";
 
 const Header = () => {
   const dispatch = useDispatch();
@@ -85,6 +86,7 @@ const Header = () => {
       className="h-[50px] bg-blue-50 border-b w-full flex justify-center items-center  z-10 fixed top-0 left-0 text-blue-950"
       onClick={() => {}}
     >
+      <LocalBackendBanner className="fixed top-[11px] left-3 md:left-[266px]" />
       <div className="flex items-center justify-end w-[90%]">
         <div className="sm:flex">
           <div className="flex mr-5 font-medium cursor-pointer items-center bg-slate-200 px-4 py-2 rounded-sm z-30">

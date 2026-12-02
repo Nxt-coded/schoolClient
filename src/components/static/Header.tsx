@@ -43,6 +43,7 @@ import ClipLoader from "react-spinners/ClipLoader";
 import { FaAddressBook, FaCompressAlt, FaPhotoVideo } from "react-icons/fa";
 import AddSessionTerm from "./AddSessionTerm";
 import { Link } from "react-router-dom";
+import LocalBackendBanner from "./LocalBackendBanner";
 
 const Header = () => {
   const dispatch = useDispatch();
@@ -88,6 +89,7 @@ const Header = () => {
       onClick={() => {}}
     >
       {/* <div>  */}
+      <LocalBackendBanner className="fixed top-[11px] left-3 md:left-[266px]" />
       <div className="flex items-center gap-2 justify-end w-[90%]">
         <div className="mr-4 hidden font-medium cursor-pointer xl:flex items-center justify-end px-4 py-2 gap-2 text-[13px] rounded-sm z-30">
           <RiSchoolLine className="text-[30px]" />

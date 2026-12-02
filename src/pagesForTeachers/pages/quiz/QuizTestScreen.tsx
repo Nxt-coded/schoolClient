@@ -108,7 +108,7 @@ const QuizTestScreen = () => {
 
     for (let i = 0; i < quizData?.quiz[1]?.question?.length; i++) {
       correctAnswer.push(quizData?.quiz[1]?.question[i].answer);
-      if (correctAnswer[i] === Object.values(state)[i]) {
+      if (correctAnswer[i] === state[i]) {
         score++;
       }
     }

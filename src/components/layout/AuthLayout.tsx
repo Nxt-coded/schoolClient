@@ -1,8 +1,10 @@
 import { Outlet } from "react-router-dom";
+import LocalBackendBanner from "../static/LocalBackendBanner";
 
 const AuthLayout = () => {
   return (
     <div className="min-h-screen w-full bg-white text-blue-950 flex flex-col justify-between">
+      <LocalBackendBanner className="fixed top-3 left-4" />
       <div className="flex flex-1 items-center justify-center py-8 px-4">
         <Outlet />
       </div>

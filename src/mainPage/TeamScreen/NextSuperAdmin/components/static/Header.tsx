@@ -4,6 +4,7 @@ import toast, { Toaster } from "react-hot-toast";
 import Button from "../../../../../components/reUse/Button";
 import { useState } from "react";
 import { bulkUploadSchemeOfWork } from "../../../../../pages/api/schoolAPIs";
+import LocalBackendBanner from "../../../../../components/static/LocalBackendBanner";
 
 const Header = () => {
   const [file, setFile] = useState<File | null>(null);
@@ -43,6 +44,7 @@ const Header = () => {
   return (
     <div className="h-[60px] bg-blue-50 border-b w-full flex justify-center items-center z-10 fixed top-0 left-0 text-blue-950">
       <Toaster />
+      <LocalBackendBanner className="fixed top-[16px] left-3 md:left-[266px]" />
       <div className="flex items-center justify-end w-[90%]">
         <div className="mr-5 font-medium cursor-pointer flex items-center bg-slate-200 px-4 py-2 rounded-sm z-30">
           <FaCalendar />

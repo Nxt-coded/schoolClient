@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import Button from "../../../components/reUse/Button";
 import LittleHeader from "../../../components/layout/LittleHeader";
@@ -23,29 +23,36 @@ const PastQuestionScreen = () => {
 
   const [minute, setMinute] = useState(59);
   const [second, setSecond] = useState(59);
-
-  let intervalId: any;
+  const [timeUp, setTimeUp] = useState(false);
+  const intervalRef = useRef<any>(null);
 
   const startTest = () => {
-    intervalId = setInterval(() => {
+    if (intervalRef.current) clearInterval(intervalRef.current);
+    intervalRef.current = setInterval(() => {
       setSecond((prevSecond) => {
         if (prevSecond > 0) {
           return prevSecond - 1;
-        } else {
-          if (minute > 0) {
-            setMinute((prevMinute) => prevMinute - 1);
-            return 59;
-          } else {
-            clearInterval(intervalId);
-            handleSubmit();
-            return 0;
-          }
         }
+        setMinute((prevMinute) => {
+          if (prevMinute > 0) {
+            return prevMinute - 1;
+          }
+          clearInterval(intervalRef.current);
+          setTimeUp(true);
+          return 0;
+        });
+        return 59;
       });
     }, 1000);
 
     setStart(true);
   };
+
+  useEffect(() => {
+    return () => {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     const importSevenData = async () => {
@@ -64,6 +71,15 @@ const PastQuestionScreen = () => {
 
   const navigate = useNavigate();
   const [state, setState] = useState<any>({});
+  const stateRef = useRef<any>({});
+  stateRef.current = state;
+
+  const displayedQuestions = useMemo(() => {
+    if (!Array.isArray(sevenData?.data)) return [];
+    return [...sevenData.data]
+      .sort((a: any, b: any) => (a?.questionNumber ?? 0) - (b?.questionNumber ?? 0))
+      .slice(0, 60);
+  }, [sevenData]);
 
   const handleStateChange = (questionValue: any, optionValue: any) => {
     setState((el: any) => ({
@@ -73,19 +89,25 @@ const PastQuestionScreen = () => {
   };
 
   const handleSubmit = () => {
-    let correctAnswer: Array<string> = [];
+    if (!displayedQuestions.length) return;
+    const currentAnswers = stateRef.current;
     let score: number = 0;
     let percentage: number = 0;
     let remark: string = "";
     let grade: string = "";
 
-    for (let i = 0; i < sevenData?.data.length; i++) {
-      correctAnswer.push(sevenData?.data[i].answer);
-      if (correctAnswer[i] === Object.values(state)[i]) {
+    for (let i = 0; i < displayedQuestions.length; i++) {
+      const expected = String(displayedQuestions[i]?.answer ?? "")
+        .trim()
+        .toLowerCase();
+      const chosen = String(currentAnswers[i] ?? "")
+        .trim()
+        .toLowerCase();
+      if (expected && chosen && chosen === expected) {
         score++;
       }
     }
-    percentage = Math.ceil((score / sevenData?.data.length) * 100);
+    percentage = Math.ceil((score / displayedQuestions.length) * 100);
     if (percentage >= 0 && percentage <= 45) {
       remark = "Very very poor Performance!";
     } else if (percentage >= 46 && percentage <= 55) {
@@ -131,8 +153,14 @@ const PastQuestionScreen = () => {
       }
     });
 
-    clearInterval(intervalId);
+    if (intervalRef.current) clearInterval(intervalRef.current);
   };
+
+  useEffect(() => {
+    if (timeUp && start) {
+      handleSubmit();
+    }
+  }, [timeUp]);
 
   return (
     <div>
@@ -149,11 +177,7 @@ const PastQuestionScreen = () => {
 
             <div className="bg-white justify-center flex min-h-[100vh]">
               <div className=" bg-white w-[90%] px-5">
-                {sevenData?.data
-                  ?.sort((a, b) => {
-                    return a.questionNumber - b.questionNumber;
-                  })
-                  ?.map((props: any, index: number) => (
+                {displayedQuestions?.map((props: any, index: number) => (
                     <div>
                       <p className="text-[14px] font-bold mt-10">
                         Question Number {index + 1}:
@@ -220,8 +244,7 @@ const PastQuestionScreen = () => {
                         </div>
                       </div>
                     </div>
-                  ))
-                  .splice(0, 60)}
+                  ))}
 
                 <div>
                   <Button

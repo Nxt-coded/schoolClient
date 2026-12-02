@@ -40,6 +40,7 @@ import ClipLoader from "react-spinners/ClipLoader";
 import { CgProfile } from "react-icons/cg";
 import { readSchool } from "../../pages/api/schoolAPIs";
 import { BsCash } from "react-icons/bs";
+import LocalBackendBanner from "../../components/static/LocalBackendBanner";
 
 const Header = () => {
   const dispatch = useDispatch();
@@ -90,6 +91,7 @@ const Header = () => {
       onClick={() => {}}
     >
       {/* <div>  */}
+      <LocalBackendBanner className="fixed top-[11px] left-3 md:left-[266px]" />
       <div className="flex items-center  justify-end w-[90%]">
         <div className="mr-4 font-medium cursor-pointer flex items-center bg-slate-200 px-4 py-2 rounded-sm z-30">
           {" "}

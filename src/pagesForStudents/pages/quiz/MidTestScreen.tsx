@@ -1,6 +1,9 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { isAnswerMatched } from "../../../lib/utils";
+import {
+  isQuestionAnswerCorrect,
+  resolveCorrectAnswerText,
+} from "../../../lib/utils";
 import LittleHeader from "../../../components/layout/LittleHeader";
 import { performanceMidTest } from "../../api/studentAPI";
 import { useMidTestStudent, useStudentInfo } from "../../hooks/useStudentHook";
@@ -456,16 +459,15 @@ const MidTestScreen = () => {
         const questions = readQuestion.length
           ? readQuestion
           : myQuizData?.question || [];
-        const correctAnswers = questions.map(
-          (question) =>
-            typeof question?.answer === "string"
-              ? question.answer.trim()
-              : question?.answer?.toString?.() || ""
+        const correctAnswers = questions.map((question) =>
+          resolveCorrectAnswerText(question)
         );
         const score = questions.reduce(
           (total: number, question: MidTestQuestion, index: number) =>
             total +
-            (isAnswerMatched(state[index], question.answer) ? 1 : 0),
+            (isQuestionAnswerCorrect(state[index], question, answers[index])
+              ? 1
+              : 0),
           0
         );
         const percentage = Math.ceil(

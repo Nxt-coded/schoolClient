@@ -1,6 +1,10 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { isAnswerMatched } from "../../../lib/utils";
+import {
+  isAnswerMatched,
+  isQuestionAnswerCorrect,
+  resolveCorrectAnswerText,
+} from "../../../lib/utils";
 import Button from "../../../components/reUse/Button";
 import LittleHeader from "../../../components/layout/LittleHeader";
 import { useQuiz } from "../../../pagesForTeachers/hooks/useTeacher";
@@ -35,7 +39,10 @@ const QuizTestScreen = () => {
   const handleStateChange = (questionIndex: any, optionValue: any) => {
     setState((prev: any) => ({
       ...prev,
-      [questionIndex]: optionValue.trim(),
+      [questionIndex]:
+        optionValue !== undefined && optionValue !== null
+          ? String(optionValue).trim()
+          : "",
     }));
   };
 
@@ -66,27 +73,32 @@ const QuizTestScreen = () => {
   let timerInSeconds = timer * 3600;
 
   const handleSubmit = () => {
+    if (loading) return;
     setLoading(true);
-    const correctAnswers = quizData?.quiz?.question?.map((q: any) => {
-      return q.answer ? q.answer.trim() : "";
-    });
+    const questions = Array.isArray(myQuizData?.question)
+      ? myQuizData.question
+      : Array.isArray(quizData?.quiz?.[1]?.question)
+      ? quizData.quiz[1].question
+      : [];
+    const correctAnswers = questions.map((q: any) =>
+      resolveCorrectAnswerText(q)
+    );
 
     let score = 0;
 
-    correctAnswers.forEach((correctAnswer: any, index: number) => {
-      if (isAnswerMatched(state[index], correctAnswer)) {
+    questions.forEach((question: any, index: number) => {
+      if (isQuestionAnswerCorrect(state[index], question)) {
         score++;
       }
     });
 
-    const percentage = Math.ceil((score / correctAnswers.length) * 100);
+    const totalCount = correctAnswers.length || 1;
+    const percentage = Math.ceil((score / totalCount) * 100);
     let remark = getRemark(percentage);
     let grade = getGrade(percentage);
 
     const markPerQuest = quizData?.quiz?.instruction?.mark;
-    const getQuizData = quizData?.quiz;
-
-    const totalquest = getQuizData[1]?.question?.length;
+    const totalquest = questions.length;
 
     timerInSeconds = 0;
     console.log(
@@ -151,6 +163,12 @@ const QuizTestScreen = () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, []);
+
+  useEffect(() => {
+    if (timeUp && start && !loading) {
+      handleSubmit();
+    }
+  }, [timeUp]);
 
   // ${quizData?.term && quizData?.term}
 
