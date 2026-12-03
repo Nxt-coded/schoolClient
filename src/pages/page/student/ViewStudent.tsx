@@ -42,6 +42,7 @@ import { MdClose, MdQrCode } from "react-icons/md";
 import StudentIDCardModal from "../../../components/modals/StudentIDCardModal";
 import { PDFDownloadLink, pdf } from "@react-pdf/renderer";
 import StudentIDCardPDF from "../../../components/pdf/StudentIDCardPDF";
+import TableLoadingState from "../../../components/reUse/TableLoadingState";
 
 interface iProps {
   props?: any;
@@ -128,8 +129,15 @@ const ViewStudent = () => {
     return result;
   };
 
-  const { data: UI } = useSchoolData();
-  const { students, mutate: mutateStudents } = useSchoolStudents(UI?._id);
+  const { data: UI, isLoading: schoolLoading } = useSchoolData();
+  const {
+    students,
+    mutate: mutateStudents,
+    isLoading: studentsLoading,
+  } = useSchoolStudents(UI?._id);
+  const isFetchingStudents = Boolean(
+    (schoolLoading && !UI) || (UI?._id && studentsLoading && !students)
+  );
   const [viewstudent1stfees, setViewStudent1stFees] = useState(false);
   const [viewstudent2ndfees, setViewStudent2ndFees] = useState(false);
   const [viewstudent3rdfees, setViewStudent3rdFees] = useState(false);
@@ -586,8 +594,10 @@ const ViewStudent = () => {
           <div className="w-[180px] border-r">Student Action</div>
         </div>
 
-        <div className=" w-[2220px] overflow-hidden">
-          {filteredStudents?.length >= 0 ? (
+        {isFetchingStudents ? (
+          <TableLoadingState message="Loading students..." />
+        ) : filteredStudents?.length > 0 ? (
+          <div className=" w-[2220px] overflow-hidden">
             <div>
               {paginatedStudents?.map((props: any, i: number) => {
                 const globalIndex = (currentPage - 1) * STUDENTS_PER_PAGE + i;
@@ -1107,10 +1117,14 @@ const ViewStudent = () => {
                 );
               })}
             </div>
-          ) : (
-            <div>No student yet</div>
-          )}
-        </div>
+          </div>
+        ) : (
+          <div className="sticky left-0 flex w-full items-center justify-center py-10 text-[13px] font-medium text-gray-500">
+            {searchStudents.trim()
+              ? "No students match your search"
+              : "No student yet"}
+          </div>
+        )}
 
         {/* Pagination Controls */}
         {totalPages > 1 && (

@@ -292,8 +292,12 @@ export const useSchoolClassRM = () => {
   }, []);
 
   const { dataID } = useSchoolCookie();
-  const { data: schoolClassroom, mutate } = useSWR(
-    `api/view-classrooms/`,
+  const {
+    data: schoolClassroom,
+    isLoading,
+    mutate,
+  } = useSWR(
+    dataID ? `api/view-classrooms/` : null,
     () => {
       return getSchoolClassroom(dataID!).then((res) => {
         return res.data;
@@ -312,7 +316,7 @@ export const useSchoolClassRM = () => {
     mutate(newData, false);
   };
 
-  return { schoolClassroom, mutate: handleUpdate };
+  return { schoolClassroom, isLoading, mutate: handleUpdate };
 };
 
 export const useViewSchoolClassRM = (schoolID: string) => {
@@ -613,7 +617,11 @@ export const useSchoolSubject = () => {
       window.removeEventListener("beforeunload", handleBeforeUnload);
     };
   }, []);
-  const { data: schoolSubject, mutate } = useSWR(
+  const {
+    data: schoolSubject,
+    isLoading,
+    mutate,
+  } = useSWR(
     dataID ? x : null,
     () => {
       return viewSchoolSubjects(dataID!).then((res) => {
@@ -632,7 +640,7 @@ export const useSchoolSubject = () => {
     mutate(newData, false);
   };
 
-  return { schoolSubject, mutate: handleUpdate };
+  return { schoolSubject, isLoading, mutate: handleUpdate };
 };
 
 export const useSchoolTeacherDetail = (teacherID: string) => {
@@ -781,7 +789,7 @@ export const useSchoolStudents = (schoolID: string) => {
   }, []);
 
   const { data: students, mutate, isLoading } = useSWR(
-    x,
+    schoolID ? x : null,
     () => {
       return getSchoolStudents(schoolID!).then((res) => {
         return res;

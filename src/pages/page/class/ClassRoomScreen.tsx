@@ -22,6 +22,7 @@ import {
   deleteClassroom,
 } from "@/pages/api/schoolAPIs";
 import { MdDelete } from "react-icons/md";
+import TableLoadingState from "../../../components/reUse/TableLoadingState";
 
 interface iProps {
   props?: any;
@@ -65,10 +66,21 @@ const ClassStudents: FC<iProps> = ({ props }) => {
 
 const ClassRoomScreen = () => {
   const dispatch = useDispatch();
-  const { schoolClassroom, mutate } = useSchoolClassRM();
+  const {
+    schoolClassroom,
+    isLoading: classroomLoading,
+    mutate,
+  } = useSchoolClassRM();
 
   const classroom = useSelector((state: any) => state?.classroomToggled);
-  const { data } = useSchoolData();
+  const { data, isLoading: schoolLoading } = useSchoolData();
+  const isFetchingClassrooms = Boolean(
+    (schoolLoading && !data) || (classroomLoading && !schoolClassroom)
+  );
+  const sortedClassrooms = lodash.sortBy(
+    schoolClassroom?.classRooms || [],
+    "className"
+  );
 
   const handleDisplayClassroom = () => {
     if (!document.startViewTransition) {
@@ -218,10 +230,15 @@ const ClassRoomScreen = () => {
           <div className="w-[70px] border-r">Delete</div>
         </div>
 
+        {isFetchingClassrooms ? (
+          <TableLoadingState message="Loading classrooms..." />
+        ) : sortedClassrooms.length === 0 ? (
+          <div className="sticky left-0 flex w-full items-center justify-center py-10 text-[13px] font-medium text-gray-500">
+            No classrooms added yet
+          </div>
+        ) : (
         <div className=" w-[1550px] overflow-hidden">
-          {lodash
-            .sortBy(schoolClassroom?.classRooms, "className")
-            .map((props: any, i: number) => (
+          {sortedClassrooms.map((props: any, i: number) => (
               <div>
                 <div>
                   <div
@@ -437,6 +454,7 @@ const ClassRoomScreen = () => {
               </div>
             ))}
         </div>
+        )}
       </div>
 
       {/* Delete Confirmation Modal */}

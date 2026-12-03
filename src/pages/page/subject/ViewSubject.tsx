@@ -26,6 +26,7 @@ import Input from "../../../components/reUse/Input";
 import { FaSpinner } from "react-icons/fa6";
 import { set } from "lodash";
 import { ConfirmDeleteModal } from "../../../components/modals/ConfirmDeleteModal";
+import TableLoadingState from "../../../components/reUse/TableLoadingState";
 
 interface iProps {
   props?: any;
@@ -75,15 +76,18 @@ const TeacherInfo: FC<iProps> = ({ props }) => {
 };
 
 const ViewSubjects = () => {
-  const { schoolSubject } = useSchoolSubject();
+  const { schoolSubject, isLoading: subjectLoading } = useSchoolSubject();
   const [subjectTeacherID, setSubjectTeacherID] = useState("");
   const [assigningSubjectID, setAssigningSubjectID] = useState<string | null>(
     null
   );
   const [searchSubject, setSearchSubject] = useState("");
   const { dataID } = useSchoolCookie();
-  const { data } = useSchoolData();
+  const { data, isLoading: schoolLoading } = useSchoolData();
   const { schoolTeacher } = useSchoolTeacher();
+  const isFetchingSubjects = Boolean(
+    (schoolLoading && !data) || (dataID && subjectLoading && !schoolSubject)
+  );
 
   const onTeacherSubject = async (subject: SubjectRecord) => {
     const subjectID = subject._id;
@@ -345,6 +349,15 @@ const ViewSubjects = () => {
           <div className="w-[200px] border-r">Delete Subject</div>
         </div>
 
+        {isFetchingSubjects ? (
+          <TableLoadingState message="Loading subjects..." />
+        ) : subjectSearch?.length === 0 ? (
+          <div className="sticky left-0 flex w-full items-center justify-center py-10 text-[13px] font-medium text-gray-500">
+            {searchSubject.trim()
+              ? "No subjects match your search"
+              : "No subjects added yet"}
+          </div>
+        ) : (
         <div className=" w-[1250px] overflow-hidden ">
           {subjectSearch?.map((props: any, i: number) => (
             <div>
@@ -548,6 +561,7 @@ const ViewSubjects = () => {
             </div>
           ))}
         </div>
+        )}
       </div>
     </div>
   );
