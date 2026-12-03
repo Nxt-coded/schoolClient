@@ -63,27 +63,45 @@ const SubjectCard: FC<{ subject: any; dept?: string; classInfo?: any }> = ({
     examDept === normalizedFilter ||
     midDept === normalizedFilter;
 
-  const midMatch =
-    !!midTest?.startMidTest &&
-    matchesCurrentAssessmentPeriod(midTest, currentTerm, currentSession);
+  const resolveActive = (
+    primary: any,
+    fallback: any,
+    activeKey: "startExam" | "startMidTest"
+  ) => {
+    const candidates = [
+      primary?.exam,
+      primary,
+      ...(Array.isArray(fallback) ? fallback : [fallback]),
+    ].filter((item) => item && typeof item === "object");
+    return candidates.find(
+      (item) =>
+        item[activeKey] === true &&
+        matchesCurrentAssessmentPeriod(item, currentTerm, currentSession)
+    );
+  };
 
-  const examMatch =
-    !!examination?.startExam &&
-    matchesCurrentAssessmentPeriod(examination, currentTerm, currentSession);
+  const activeMidTest = resolveActive(
+    midTest,
+    subject?.midTest,
+    "startMidTest"
+  );
+  const activeExam = resolveActive(
+    examination,
+    subject?.examination,
+    "startExam"
+  );
+
+  const midMatch = Boolean(activeMidTest);
+  const examMatch = Boolean(activeExam);
 
   const shouldDisplay = (midMatch || examMatch) && matchesDept;
   const { performance } = useStudentPerfomance(studentInfo?._id);
 
   if (!shouldDisplay) return null;
 
-  // derive the most recent quiz IDs for midTest and examination (used in links)
-  const midQuizID = midTest?._id || subject?.midTest?.[subject?.midTest?.length - 1];
-  const examQuizID = examination?._id || subject?.examination?.[subject?.examination?.length - 1];
-
   // Only mark done if the student completed THIS TERM's active exam/midTest
-  // (examination._id / midTest._id is the DB _id of the current term's document)
-  const activeExamID = examination?._id?.toString?.();
-  const activeMidTestID = midTest?._id?.toString?.();
+  const activeExamID = activeExam?._id?.toString?.();
+  const activeMidTestID = activeMidTest?._id?.toString?.();
 
   const hasCompletedMidTest = Boolean(
     activeMidTestID &&
@@ -117,9 +135,10 @@ const SubjectCard: FC<{ subject: any; dept?: string; classInfo?: any }> = ({
           ) : (
             <Link
               to={`/mid-test/details/${subject?._id}/${
+                activeMidTest?._id ||
                 midTest?._id ||
-                subject?.midTest[subject?.midTest?.length - 1]?._id ||
-                subject?.midTest[subject?.midTest?.length - 1]
+                subject?.midTest?.[subject?.midTest?.length - 1]?._id ||
+                subject?.midTest?.[subject?.midTest?.length - 1]
               }`}
               className="text-white bg-orange-500 rounded-md px-4 py-2 text-[13px] cursor-pointer hover:bg-orange-600 transition-colors"
             >
@@ -135,9 +154,10 @@ const SubjectCard: FC<{ subject: any; dept?: string; classInfo?: any }> = ({
           ) : (
             <Link
               to={`/examination/details/${
+                activeExam?._id ||
                 examination?._id ||
-                subject?.examination[subject?.examination?.length - 1]?._id ||
-                subject?.examination[subject?.examination?.length - 1]
+                subject?.examination?.[subject?.examination?.length - 1]?._id ||
+                subject?.examination?.[subject?.examination?.length - 1]
               }`}
               className="text-white bg-purple-600 rounded-md px-4 py-2 text-[13px] cursor-pointer hover:bg-purple-700 transition-colors"
             >
@@ -173,14 +193,14 @@ const SubjectCard: FC<{ subject: any; dept?: string; classInfo?: any }> = ({
       </div>
       {(examMatch || midMatch) && (
         <div className="flex gap-2 mb-2">
-          {examMatch && (
+          {examMatch && activeExam && (
             <div className="text-[10px] bg-purple-50 text-purple-700 px-2 py-1 rounded border border-purple-100">
-              Exam: {examination.term} {examination.session ? `(${examination.session})` : ""}
+              Exam: {activeExam.term} {activeExam.session ? `(${activeExam.session})` : ""}
             </div>
           )}
-          {midMatch && (
+          {midMatch && activeMidTest && (
             <div className="text-[10px] bg-orange-50 text-orange-700 px-2 py-1 rounded border border-orange-100">
-              Mid: {midTest.term} {midTest.session ? `(${midTest.session})` : ""}
+              Mid: {activeMidTest.term} {activeMidTest.session ? `(${activeMidTest.session})` : ""}
             </div>
           )}
         </div>
@@ -241,20 +261,43 @@ const SubjectCardWithCounter: FC<{
     examDept === normalizedFilter ||
     midDept === normalizedFilter;
 
-  const midMatch =
-    !!midTest?.startMidTest &&
-    matchesCurrentAssessmentPeriod(midTest, currentTerm, currentSession);
+  const resolveActive = (
+    primary: any,
+    fallback: any,
+    activeKey: "startExam" | "startMidTest"
+  ) => {
+    const candidates = [
+      primary?.exam,
+      primary,
+      ...(Array.isArray(fallback) ? fallback : [fallback]),
+    ].filter((item) => item && typeof item === "object");
+    return candidates.find(
+      (item) =>
+        item[activeKey] === true &&
+        matchesCurrentAssessmentPeriod(item, currentTerm, currentSession)
+    );
+  };
 
-  const examMatch =
-    !!examination?.startExam &&
-    matchesCurrentAssessmentPeriod(examination, currentTerm, currentSession);
+  const activeMidTest = resolveActive(
+    midTest,
+    subject?.midTest,
+    "startMidTest"
+  );
+  const activeExam = resolveActive(
+    examination,
+    subject?.examination,
+    "startExam"
+  );
+
+  const midMatch = Boolean(activeMidTest);
+  const examMatch = Boolean(activeExam);
 
   const shouldDisplay = (midMatch || examMatch) && matchesDept;
 
   const { performance } = useStudentPerfomance(studentInfo?._id);
 
-  const activeExamID = examination?._id?.toString?.();
-  const activeMidTestID = midTest?._id?.toString?.();
+  const activeExamID = activeExam?._id?.toString?.();
+  const activeMidTestID = activeMidTest?._id?.toString?.();
 
   const hasCompletedMidTest = Boolean(
     activeMidTestID &&

@@ -614,7 +614,7 @@ export const useSchoolSubject = () => {
     };
   }, []);
   const { data: schoolSubject, mutate } = useSWR(
-    x,
+    dataID ? x : null,
     () => {
       return viewSchoolSubjects(dataID!).then((res) => {
         return res.data;

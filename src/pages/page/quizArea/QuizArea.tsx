@@ -72,7 +72,14 @@ const ExamQuizSetupScreen = () => {
 
   const [state, setState] = useState<any>({});
 
-  const normalize:any = (val: string) => val?.trim()?.toLowerCase();
+  const normalize: any = (val: string) =>
+    (val || "")
+      .trim()
+      .toLowerCase()
+      .replace(/\bfirst\b/g, "1st")
+      .replace(/\bsecond\b/g, "2nd")
+      .replace(/\bthird\b/g, "3rd")
+      .replace(/\s+/g, " ");
   const currentTerm =
     state?.presentTerm ||
     schoolInfoData?.presentTerm ||
@@ -120,7 +127,7 @@ const ExamQuizSetupScreen = () => {
   const quiz: [] = subjectQuiz?.quiz;
   const assign: [] = subjectAssignment?.assignment;
 
-  const combine: Array<any> = quiz?.concat(assign);
+  const combine: Array<any> = [...(quiz || []), ...(assign || [])];
 
   const readQuiz = _.filter(quiz, (el: any) => el.status === "quiz");
 

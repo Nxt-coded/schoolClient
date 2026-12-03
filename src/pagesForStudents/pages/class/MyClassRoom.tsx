@@ -186,33 +186,53 @@ const StartTestComp: any = ({ props, subjectID, classInfo }) => {
 
   const currentTerm =
     classInfo?.presentTerm || schoolAnnouncement?.presentTerm;
+  const currentSession = schoolAnnouncement?.presentSession;
 
-  const midMatch =
-    !!midTest?.startMidTest &&
-    matchesCurrentAssessmentPeriod(
-      midTest,
-      currentTerm,
-      schoolAnnouncement?.presentSession
+  const findActiveAssessment = (
+    primary: any,
+    fallbackList: any,
+    activeKey: "startExam" | "startMidTest"
+  ) => {
+    const candidates = [
+      primary?.exam,
+      primary,
+      ...(Array.isArray(fallbackList) ? fallbackList : [fallbackList]),
+    ].filter((item) => isAssessmentRecord(item));
+    return candidates.find(
+      (item) =>
+        item[activeKey] === true &&
+        matchesCurrentAssessmentPeriod(item, currentTerm, currentSession)
     );
+  };
 
-  const examMatch =
-    !!examination?.startExam &&
-    matchesCurrentAssessmentPeriod(
-      examination,
-      currentTerm,
-      schoolAnnouncement?.presentSession
-    );
+  const activeMidTest = findActiveAssessment(
+    midTest,
+    props?.midTest,
+    "startMidTest"
+  );
+  const activeExam = findActiveAssessment(
+    examination,
+    props?.examination,
+    "startExam"
+  );
+
+  const midMatch = Boolean(activeMidTest);
+  const examMatch = Boolean(activeExam);
 
   const isCheckingAssessments = Boolean(
-    subjectID && ((examLoading && !examination) || (midLoading && !midTest))
+    subjectID &&
+      ((examLoading && !examination && !props?.examination?.length) ||
+        (midLoading && !midTest && !props?.midTest?.length))
   );
 
   const activeMidTestID =
+    activeMidTest?._id ||
     midTest?._id ||
     props?.midTest?.[props?.midTest?.length - 1]?._id ||
     props?.midTest?.[props?.midTest?.length - 1];
 
   const activeExamID =
+    activeExam?._id ||
     examination?.exam?._id ||
     examination?._id ||
     props?.examination?.[props?.examination?.length - 1]?._id ||

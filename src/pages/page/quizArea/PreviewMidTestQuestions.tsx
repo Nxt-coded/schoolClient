@@ -6,6 +6,7 @@ import { useEffect, useState, FC } from "react";
 
 
 import { FaSpinner } from "react-icons/fa";
+import { mutate } from "swr";
 import { useReadMyClassInfoData } from "../../../pagesForStudents/hooks/useStudentHook";
 
 import Button from "@/components/reUse/Button";
@@ -33,11 +34,21 @@ const PreviewMidTestScreen: FC<any> = ({
 
   console.log("subjectQuiz: ", subjectQuiz);
 
+  const resolvedClassID =
+    subjectQuiz?.subjectClassID ||
+    subjectQuiz?.subjectClassIDs ||
+    subjectQuiz?.classID ||
+    (typeof subjectQuiz?.classDetails === "object"
+      ? subjectQuiz?.classDetails?._id
+      : subjectQuiz?.classDetails) ||
+    state?._id;
+
   useEffect(() => {
-    readClassInfo(subjectQuiz?.designated).then((res: any) => {
-      setState(res.data);
+    if (!subjectQuiz?.designated) return;
+    readClassInfo(subjectQuiz.designated).then((res: any) => {
+      setState(res?.data || {});
     });
-  }, []);
+  }, [subjectQuiz?.designated]);
   
 
   return (
@@ -57,6 +68,10 @@ const PreviewMidTestScreen: FC<any> = ({
           instruction && mark && duration && "bg-neutral-950"
         } uppercase text-[12px] px-10 ml-4 py-4 bg-blue-950`}
         onClick={() => {
+          if (!resolvedClassID) {
+            toast.error("Classroom info is still loading. Please try again.");
+            return;
+          }
           setLoading(true);
           const formData: any = new FormData();
           formData.append("instruction", instruction);
@@ -65,11 +80,14 @@ const PreviewMidTestScreen: FC<any> = ({
           formData.append("file", file);
           formData.append("theory", editorValue);
 
-          createMidTestData(subjectQuiz?.classDetails!,subjectID!, formData)
-            .then((res: any) => {
-              if (res.status === 201) {
-                // This will trigger an immediate revalidation of the mid test data
-                // mutate();
+          createMidTestData(String(resolvedClassID), subjectID!, formData)
+            .then(async (res: any) => {
+              if (res?.status === 201) {
+                await Promise.all([
+                  mutate(`api/view-subject-mid-test/${subjectID}`),
+                  mutate(`api/view-subject-quiz/${subjectID}`),
+                ]);
+                toast.success("Mid-test published successfully");
                 navigate(`/subjects/${subjectID}`);
               } else {
                 const errData = res?.response?.data ?? res;

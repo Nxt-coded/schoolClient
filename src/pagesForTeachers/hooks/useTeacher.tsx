@@ -560,7 +560,7 @@ export const useSchoolAnnouncement = (schoolID: string) => {
   }, []);
 
   const { data: schoolAnnouncement, mutate } = useSWR(
-    x,
+    schoolID ? x : null,
     () => {
       return getSchoolAnncoement(schoolID!).then((res) => {
         return res.data;

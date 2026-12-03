@@ -29,11 +29,21 @@ const PreviewExamination: FC<any> = ({
   const [state, setState] = useState<any>({});
   const [loading, setLoading] = useState<boolean>(false);
 
+  const resolvedClassID =
+    subjectQuiz?.subjectClassID ||
+    subjectQuiz?.subjectClassIDs ||
+    subjectQuiz?.classID ||
+    (typeof subjectQuiz?.classDetails === "object"
+      ? subjectQuiz?.classDetails?._id
+      : subjectQuiz?.classDetails) ||
+    state?._id;
+
   useEffect(() => {
-    readClassInfo(subjectQuiz?.designated).then((res: any) => {
-      setState(res.data);
+    if (!subjectQuiz?.designated) return;
+    readClassInfo(subjectQuiz.designated).then((res: any) => {
+      setState(res?.data || {});
     });
-  }, []);
+  }, [subjectQuiz?.designated]);
 
   console.log(subjectQuiz?.subjectClassID);
 
@@ -54,6 +64,10 @@ const PreviewExamination: FC<any> = ({
           instruction && mark && duration && "bg-neutral-950"
         } uppercase text-[12px] px-10 ml-4 py-4 bg-blue-950`}
         onClick={() => {
+          if (!resolvedClassID) {
+            toast.error("Classroom info is still loading. Please try again.");
+            return;
+          }
           setLoading(true);
           const formData: any = new FormData();
           formData.append("instruction", instruction);
@@ -63,15 +77,20 @@ const PreviewExamination: FC<any> = ({
           formData.append("theory", editorValue);
 
           createExaminationData(
-            subjectQuiz?.subjectClassID!,
+            String(resolvedClassID),
             subjectID!,
             formData
           )
-            .then((res: any) => {
-              console.log(res);
-              if (res.message === "Exam created successfully!") {
-                mutate(`api/view-subject-quiz/${subjectID}`);
-                mutate(`api/view-subject-exam/${subjectID}`);
+            .then(async (res: any) => {
+              if (
+                res?.status === 201 ||
+                res?.message === "Exam created successfully!"
+              ) {
+                await Promise.all([
+                  mutate(`api/view-subject-quiz/${subjectID}`),
+                  mutate(`api/view-subject-exam/${subjectID}`),
+                ]);
+                toast.success("Examination published successfully");
                 navigate(`/subjects/${subjectID}`);
               } else {
                 const errData = res?.response?.data;

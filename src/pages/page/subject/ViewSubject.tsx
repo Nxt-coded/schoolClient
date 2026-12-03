@@ -153,9 +153,11 @@ const ViewSubjects = () => {
     setSearchSubject(e.target.value);
   };
 
-  const sortedSubjects = schoolSubject?.subjects?.sort((a, b) =>
-    a.subjectTitle?.localeCompare(b.subjectTitle)
-  );
+  const sortedSubjects = Array.isArray(schoolSubject?.subjects)
+    ? [...schoolSubject.subjects].sort((a, b) =>
+        (a.subjectTitle || "").localeCompare(b.subjectTitle || "")
+      )
+    : [];
 
   const subjectSearch = sortedSubjects?.filter((subject: any) => {
     const subjectName =
@@ -166,20 +168,40 @@ const ViewSubjects = () => {
   const [toggle, setToggle] = useState(false);
 
   const handleBulkSubject = () => {
-    console.log("Preparing Subject Bulk Upload...", { schoolID: data?._id, hasFile: !!file });
+    const targetSchoolID = data?._id || dataID;
+    if (!targetSchoolID || !file) {
+      toast.error("Please select a CSV file first");
+      return;
+    }
     setToggle(true);
     const formData = new FormData();
     formData.append("file", file as any);
 
-    bulkUploadofSubjectWithQueue(data?._id, formData)
-      .then((res: any) => {
-        console.log("Subject Bulk Upload Response:", res);
+    bulkUploadofSubjectWithQueue(targetSchoolID, formData)
+      .then(async (res: any) => {
         if (res && res.queued) {
           toast.success("Upload queued — will be submitted when online");
         } else {
-          toast.success(res?.data?.message || "Subjects Have Been Successfully Imported");
+          const summary = res?.data?.summary;
+          if (
+            summary &&
+            summary.created === 0 &&
+            Array.isArray(summary.errors) &&
+            summary.errors.length > 0
+          ) {
+            toast.error(summary.errors[0] || res?.data?.message || "No subjects were created");
+          } else {
+            toast.success(
+              res?.data?.message || "Subjects Have Been Successfully Imported"
+            );
+          }
         }
-        mutate(`api/view-school-subject/${data?._id}`);
+        await Promise.all([
+          ...(data?._id ? [mutate(`api/view-school-subject/${data._id}`)] : []),
+          ...(dataID ? [mutate(`api/view-school-subject/${dataID}`)] : []),
+          mutate("api/view-classrooms/"),
+          mutate(`api/view-classrooms/${targetSchoolID}`),
+        ]);
       })
       .catch((err: any) => {
         console.error("Subject Bulk Upload Error:", err);
