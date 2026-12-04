@@ -8,20 +8,17 @@ import {
 } from "../api/teachersAPI";
 
 export const useStudentPerfomance = (studentID: string) => {
-  try {
-    const { data: performance, isLoading } = useSWR(
-      studentID ? `api/view-student-quiz-performance/${studentID}` : null,
-      async () => {
-        return getStudentPerformance(studentID).then((res) => {
-          return res?.data || [];
-        });
+  const { data: performance, isLoading, error } = useSWR(
+    studentID ? `api/view-student-quiz-performance/${studentID}` : null,
+    async () => {
+      const res: any = await getStudentPerformance(studentID);
+      if (!res || res instanceof Error || res?.isAxiosError) {
+        throw res || new Error("Failed to load student performance");
       }
-    );
-    return { performance, isLoading };
-  } catch (error) {
-    console.error();
-    return error;
-  }
+      return res?.data ?? { performance: [] };
+    }
+  );
+  return { performance, isLoading, error };
 };
 
 export const useSubjectStudentPerfomance = (subjectID: string) => {

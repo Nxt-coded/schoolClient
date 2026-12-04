@@ -68,6 +68,7 @@ const CreateExamination = () => {
               className="hidden"
               id="question"
               type="file"
+              accept=".docx,.csv"
               onChange={uploadQuestion}
             />
 

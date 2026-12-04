@@ -7,7 +7,7 @@ import {
   useOneSubjectStudentPerfomance,
   useSubjectStudentPerfomance,
 } from "../../hooks/useQuizHook";
-import { Toaster } from "react-hot-toast";
+import toast, { Toaster } from "react-hot-toast";
 import { motion } from "framer-motion";
 import Button from "../../components/reUse/Button";
 import { useExam, useQuiz } from "../../hooks/useTeacher";
@@ -24,7 +24,11 @@ const ExamResultSetupScreen = () => {
   //   quizID
   // );
 
-  const { examPerformance, mutate } = useExamSubjectPerfomance(quizID!);
+  const {
+    examPerformance,
+    isLoading: isPerfLoading,
+    mutate,
+  } = useExamSubjectPerfomance(quizID!);
   const navigate = useNavigate();
 
   const [loading, setLoading] = useState<boolean>(false);
@@ -46,16 +50,16 @@ const ExamResultSetupScreen = () => {
       <Toaster position="top-center" reverseOrder={true} />
       <div className="ml-5 pt-2">
         <LittleHeader
-          name={` Students ${quizData?.status
+          name={` Students ${(quizData?.status || "examination")
             .charAt(0)
             .toUpperCase()
-            .concat(quizData?.status.slice(1))} Results`}
+            .concat((quizData?.status || "examination").slice(1))} Results`}
         />
         <SubjectClassLabel subjectID={subjectID} />
       </div>
 
       <div className="container mx-auto px-4 py-8">
-        {loading ? (
+        {isPerfLoading && !localStudents?.performance ? (
           <div className="flex justify-center items-center h-64">
             <div className="loader ease-linear rounded-full border-8 border-t-8 border-gray-200 h-16 w-16"></div>
           </div>
@@ -65,7 +69,8 @@ const ExamResultSetupScreen = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
           >
-            {students?.length <= 0 ? (
+            {!localStudents?.performance ||
+            localStudents.performance.length === 0 ? (
               <p className="text-center text-gray-600">
                 No Test Results Submitted.
               </p>
@@ -210,8 +215,7 @@ const ExamResultSetupScreen = () => {
                     setLoading(true);
                     removePerformance(recordToDelete)
                       .then((res) => {
-                        if (res.status === 200) {
-                          // remove from local state immediately
+                        if (res?.status === 200 || res?.status === 201) {
                           setLocalStudents((prev: any) => {
                             if (!prev) return prev;
                             return {
@@ -225,12 +229,19 @@ const ExamResultSetupScreen = () => {
                           setLoading(false);
                           setShowDeleteModal(false);
                           setRecordToDelete("");
-                          // revalidate remote data
+                          toast.success("Record removed successfully");
                           if (mutate) mutate();
+                        } else {
+                          toast.error(
+                            res?.response?.data?.message ||
+                              res?.message ||
+                              "Failed to remove record"
+                          );
                         }
                       })
                       .catch((err) => {
                         console.error("Remove error:", err);
+                        toast.error("Failed to remove record");
                       })
                       .finally(() => {
                         setLoading(false);

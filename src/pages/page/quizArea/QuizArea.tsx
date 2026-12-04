@@ -63,6 +63,7 @@ import {
   useSchoolAnnouncement,
 } from "@/pagesForTeachers/hooks/useTeacher";
 import { useSchoolData } from "@/pages/hook/useSchoolAuth";
+import { matchesCurrentAssessmentPeriod } from "@/lib/assessmentPeriod";
 
 const ExamQuizSetupScreen = () => {
   const { teacherInfo } = useTeacherInfo();
@@ -72,18 +73,14 @@ const ExamQuizSetupScreen = () => {
 
   const [state, setState] = useState<any>({});
 
-  const normalize: any = (val: string) =>
-    (val || "")
-      .trim()
-      .toLowerCase()
-      .replace(/\bfirst\b/g, "1st")
-      .replace(/\bsecond\b/g, "2nd")
-      .replace(/\bthird\b/g, "3rd")
-      .replace(/\s+/g, " ");
   const currentTerm =
     state?.presentTerm ||
     schoolInfoData?.presentTerm ||
     schoolAnnouncement?.presentTerm;
+  const currentSession =
+    state?.presentSession ||
+    schoolInfoData?.presentSession ||
+    schoolAnnouncement?.presentSession;
 
   const { subjectQuiz } = useSujectQuiz(subjectID!);
 
@@ -91,6 +88,17 @@ const ExamQuizSetupScreen = () => {
     subjectID!
   );
   const { midTest, midTestMutate } = useMidTest(subjectID!);
+
+  const hasCurrentExam = matchesCurrentAssessmentPeriod(
+    examination?.exam,
+    currentTerm,
+    currentSession
+  );
+  const hasCurrentMidTest = matchesCurrentAssessmentPeriod(
+    midTest,
+    currentTerm,
+    currentSession
+  );
 
   const [isModalOpen, setModalOpen] = useState<Boolean>(false);
   const [isModalOpenExam, setModalOpenExam] = useState<Boolean>(false);
@@ -191,6 +199,7 @@ const ExamQuizSetupScreen = () => {
   useEffect(() => {
     setDurationExam(examination?.exam?.quiz?.instruction?.duration ?? "");
     setMarkExam(examination?.exam?.quiz?.instruction?.mark ?? "");
+    setDept(examination?.exam?.quiz?.instruction?.dept ?? "");
   }, [examination]);
 
   const STANDARD_DURATIONS = [
@@ -211,7 +220,7 @@ const ExamQuizSetupScreen = () => {
       setIsCustomDuration(true);
       const mins = Number(cur) * 60;
       setCustomMinutes(Number.isFinite(mins) ? String(Math.round(mins)) : "");
-    } else {
+    } else if (STANDARD_DURATIONS.includes(cur)) {
       setIsCustomDuration(false);
       setCustomMinutes("");
     }
@@ -225,7 +234,7 @@ const ExamQuizSetupScreen = () => {
       setCustomMinutesExam(
         Number.isFinite(mins) ? String(Math.round(mins)) : ""
       );
-    } else {
+    } else if (STANDARD_DURATIONS.includes(cur)) {
       setIsCustomDurationExam(false);
       setCustomMinutesExam("");
     }
@@ -273,8 +282,21 @@ const ExamQuizSetupScreen = () => {
           if (!examToDelete) return;
           setLoading(true);
           try {
-            await deleteExamination(subjectID!, examToDelete);
-            examMutate(`api/view-subject-exam/${subjectID}`);
+            const delRes: any = await deleteExamination(subjectID!, examToDelete);
+            const delStatus = delRes?.status || delRes?.response?.status;
+            if (delStatus === 200 || delStatus === 201) {
+              toast.success("Examination deleted successfully");
+              await Promise.all([
+                mutate(`api/view-subject-exam/${subjectID}`),
+                mutate(`api/view-subject-info/${subjectID}`),
+              ]);
+            } else {
+              toast.error(
+                delRes?.response?.data?.message ||
+                  delRes?.message ||
+                  `Failed to delete ${currentTerm} examination`
+              );
+            }
           } catch (error) {
             console.error(error);
             toast.error(`Failed to delete ${currentTerm} examination`);
@@ -293,9 +315,21 @@ const ExamQuizSetupScreen = () => {
           if (!midTestToDelete) return;
           setLoading(true);
           try {
-            await deleteMidTestData(subjectID!, midTestToDelete);
-            // revalidate midTest list
-            midTestMutate(`api/view-subject-mid-test/${subjectID}`);
+            const delRes: any = await deleteMidTestData(subjectID!, midTestToDelete);
+            const delStatus = delRes?.status || delRes?.response?.status;
+            if (delStatus === 200 || delStatus === 201) {
+              toast.success("Mid-test deleted successfully");
+              await Promise.all([
+                mutate(`api/view-subject-mid-test/${subjectID}`),
+                mutate(`api/view-subject-info/${subjectID}`),
+              ]);
+            } else {
+              toast.error(
+                delRes?.response?.data?.message ||
+                  delRes?.message ||
+                  `Failed to delete ${currentTerm} mid-test`
+              );
+            }
           } catch (error) {
             console.error(error);
             toast.error(`Failed to delete ${currentTerm} mid-test`);
@@ -402,7 +436,11 @@ const ExamQuizSetupScreen = () => {
               + Create {currentTerm} Exam
             </button>
             <Link
-              to={examination?.exam?._id ? `/final-exam-grade/${subjectID}/${examination?.exam?._id}` : `/final-exam-grade/${subjectID}`}
+              to={
+                hasCurrentExam && examination?.exam?._id
+                  ? `/final-exam-grade/${subjectID}/${examination?.exam?._id}`
+                  : `/final-exam-grade/${subjectID}`
+              }
             >
               <p className="col-span-2 md:col-span-1 font-medium cursor-pointer text-[12px] bg-orange-500 text-white px-6 py-2 rounded-sm uppercase text-center">
                 + Record Report Card Scores
@@ -413,10 +451,7 @@ const ExamQuizSetupScreen = () => {
       </div>
 
       <div>
-        {examination?.exam &&
-        (!currentTerm ||
-          !examination?.exam?.term ||
-          normalize(examination?.exam?.term) === normalize(currentTerm)) ? (
+        {hasCurrentExam ? (
           <div className="relative overflow-hidden">
             <div className="border p-6 rounded-md min-h-[300px] flex flex-col relative overflow-hidden shadow-lg hover:shadow-2xl transition-shadow duration-300">
               <div className="absolute top-0 right-0 text-[200px] opacity-5 font-bold text-red-300">
@@ -622,8 +657,9 @@ const ExamQuizSetupScreen = () => {
 
               <div>
                 <p className="text-[14px] my-5 italic">
-                  Students can't access this {currentTerm} Examination Questions yet, <br />{" "}
-                  change the accessibility of students to take test!{" "}
+                  {examination?.exam?.startExam
+                    ? `Students can currently access this ${currentTerm} Examination.`
+                    : `Students can't access this ${currentTerm} Examination Questions yet, change the accessibility for students to take it!`}
                 </p>
               </div>
 
@@ -693,35 +729,42 @@ const ExamQuizSetupScreen = () => {
                     onClick={() => {
                       setLoadingExam(true);
 
-                      examination?.exam?.startExam
+                      const action = examination?.exam?.startExam
                         ? stopExamination(examination?.exam?._id)
-                            .then((res) => {
-                              console.log("res: ", res);
-                              examMutate(`api/view-subject-exam/${subjectID}`);
-                            })
-                            .finally(() => {
-                              setLoadingExam(false);
-                            })
-                        : startExamination(examination?.exam?._id)
-                            .then((res) => {
-                              console.log("res: ", res);
-                              examMutate(`api/view-subject-exam/${subjectID}`);
-                            })
-                            .finally(() => {
-                              setLoadingExam(false);
-                            });
+                        : startExamination(examination?.exam?._id);
+
+                      action
+                        .then(async (res: any) => {
+                          if (res?.status === 200 || res?.status === 201) {
+                            await mutate(`api/view-subject-exam/${subjectID}`);
+                            toast.success(
+                              examination?.exam?.startExam
+                                ? "Examination hidden from students"
+                                : "Examination is now visible to students"
+                            );
+                          } else {
+                            toast.error(
+                              res?.response?.data?.message ||
+                                res?.message ||
+                                "Failed to update examination visibility"
+                            );
+                          }
+                        })
+                        .finally(() => {
+                          setLoadingExam(false);
+                        });
                     }}
                   >
                     {loadingExam ? (
-                      "Laoding"
+                      "Updating..."
                     ) : (
                       <span>
-                        {examination?.startExam
+                        {examination?.exam?.startExam
                           ? "Exam can Start "
                           : "Change Visibility"}
                       </span>
                     )}
-                    {examination?.startExam ? (
+                    {examination?.exam?.startExam ? (
                       <MdVisibility
                         size={20}
                         className=" text-white transition-all duration-300"
@@ -910,11 +953,19 @@ const ExamQuizSetupScreen = () => {
                         updateExaminationData(examination?.exam?._id, {
                           mark: parseInt(String(markExam)) || 0,
                           duration: durationExam,
-                          dept: String(dept),
+                          dept: dept !== undefined ? String(dept) : "",
                         })
-                          .then((res) => {
-                            toast.success("Updated successfully");
-                            examMutate(`api/view-subject-exam/${subjectID}`);
+                          .then(async (res: any) => {
+                            if (res?.status === 200 || res?.status === 201) {
+                              toast.success("Updated successfully");
+                              await mutate(`api/view-subject-exam/${subjectID}`);
+                            } else {
+                              toast.error(
+                                res?.response?.data?.message ||
+                                  res?.message ||
+                                  "Failed to update examination settings"
+                              );
+                            }
                           })
                           .finally(() => {
                             setToggleExam(false);
@@ -1010,10 +1061,7 @@ const ExamQuizSetupScreen = () => {
       </div>
 
       <div className="mt-10 bg-slate-50">
-        {midTest &&
-        (!currentTerm ||
-          !midTest?.term ||
-          normalize(midTest?.term) === normalize(currentTerm)) ? (
+        {hasCurrentMidTest ? (
           <div className="relative">
             <Toaster />
             <div className="border p-6 rounded-md min-h-[300px] flex flex-col relative overflow-hidden shadow-lg hover:shadow-2xl transition-shadow duration-300 ">
@@ -1229,16 +1277,17 @@ const ExamQuizSetupScreen = () => {
                       midTest?.startMidTest ? "bg-purple-600" : "bg-red-500"
                     } text-white font-semibold px-6 py-3 rounded-md`}
                     onClick={() => {
+                      setLoadingTest(true);
                       midTest?.startMidTest
                         ? stopMidTest(midTest?._id)
-                            .then((res) => {
+                            .then(() => {
                               mutate(`api/view-subject-mid-test/${subjectID}`);
                             })
                             .finally(() => {
                               setLoadingTest(false);
                             })
                         : startMidTest(midTest?._id)
-                            .then((res) => {
+                            .then(() => {
                               mutate(`api/view-subject-mid-test/${subjectID}`);
                             })
                             .finally(() => {

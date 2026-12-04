@@ -410,11 +410,16 @@ const ExaminationTestScreen = () => {
   const navigate = useNavigate();
   const { examID } = useParams();
 
-  //   const { quizData } = useQuiz(examID!);
-  const { examData: quizData } = useExam(examID!);
+  const {
+    examData: quizData,
+    isLoading: isExamLoading,
+    error: examError,
+  } = useExam(examID!) as any;
 
-  const { studentInfo } = useStudentInfo();
-  const { performance } = useStudentPerfomance(studentInfo?._id);
+  const { studentInfo, isLoading: isStudentLoading } = useStudentInfo();
+  const { performance, isLoading: isPerfLoading } = useStudentPerfomance(
+    studentInfo?._id
+  ) as any;
   const roundID = String(quizData?.currentRound || 1);
 
   // Create a stable guest session id so guest keys don't collide between different sessions
@@ -467,12 +472,24 @@ const ExaminationTestScreen = () => {
   const [timeUp, setTimeUp] = useState<boolean>(false);
   const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const submittingRef = useRef<boolean>(false);
+  const autoSubmitTriggeredRef = useRef<boolean>(false);
   const [hydratedStorageKey, setHydratedStorageKey] = useState<string | null>(null);
   const [showSubmitConfirmModal, setShowSubmitConfirmModal] = useState(false);
 
   const courseID = quizData?.subjectID;
-  const countdownKey = `countdown_${examID}_${roundID}_${studentInfo?._id}`;
+  const countdownKey = `countdown_${examID}_${roundID}_${storageId}`;
+
+  // Reset attempt guards if route switches to another exam
+  useEffect(() => {
+    setTimeUp(false);
+    setIsSubmitted(false);
+    setIsSubmitting(false);
+    setSubmitError(null);
+    submittingRef.current = false;
+    autoSubmitTriggeredRef.current = false;
+  }, [examID]);
 
   const handleStateChange = (questionIndex: any, optionValue: any) => {
     setState((prev: any) => ({
@@ -520,11 +537,37 @@ const ExaminationTestScreen = () => {
   const timer = parseFloat(quizData?.quiz?.instruction?.duration || "0.500");
   let timerInSeconds = timer * 3600;
 
+  const clearExamLocalStorage = () => {
+    try {
+      const ids = [studentInfo?._id, guestSessionId, storageId].filter(
+        Boolean
+      ) as string[];
+      for (const id of ids) {
+        const cKey = `countdown_${examID}_${roundID}_${id}`;
+        localStorage.removeItem(cKey);
+        localStorage.removeItem(`${cKey}-deadline`);
+        localStorage.removeItem(examAnswersKey(id));
+        localStorage.removeItem(examQuestionsKey(id));
+        localStorage.removeItem(examRandomizeKey(id));
+        localStorage.removeItem(examStartedKey(id));
+      }
+      localStorage.removeItem(`countdown_${examID}_${roundID}_undefined`);
+      localStorage.removeItem(`countdown_${examID}_${roundID}_undefined-deadline`);
+    } catch (e) {}
+  };
+
   const handleSubmit = async () => {
     if (submittingRef.current || isSubmitting || isSubmitted) return;
+    if (!quizData || !studentInfo?._id || !courseID) {
+      setSubmitError("Exam or student details are not loaded yet. Please retry.");
+      toast.error("Exam data is still loading. Please retry.");
+      return;
+    }
+
     submittingRef.current = true;
     setIsSubmitting(true);
     setLoading(true);
+    setSubmitError(null);
 
     try {
       const gradedQuestions =
@@ -551,8 +594,8 @@ const ExaminationTestScreen = () => {
 
       timerInSeconds = 0;
 
-      const res = await performanceExamination(
-        studentInfo?._id,
+      const res: any = await performanceExamination(
+        studentInfo._id,
         examID!,
         courseID,
         {
@@ -561,43 +604,21 @@ const ExaminationTestScreen = () => {
           remark,
           totalQuestions: totalquest,
           markPerQuestion: markPerQuest,
-          status: quizData.status,
+          status: quizData.status || "examination",
           roundID,
         }
       );
 
-      if (res?.status === 201) {
+      const responseStatus = res?.status || res?.response?.status;
+      if (responseStatus === 201 || responseStatus === 200 || responseStatus === 409) {
         toast.success(
-          `${quizData?.status?.charAt(0).toUpperCase() +
-          quizData?.status.slice(1)
-          } submitted successfully`
+          responseStatus === 409
+            ? "Examination was already submitted"
+            : `${(quizData?.status || "examination").charAt(0).toUpperCase() +
+                (quizData?.status || "examination").slice(1)
+              } submitted successfully`
         );
-        // cleanup storage only after successful submission
-        try {
-          localStorage.removeItem(countdownKey);
-          const answersKeyStudent = examAnswersKey(studentInfo?._id || "");
-          const answersKeyGuest = examAnswersKey(guestSessionId);
-          localStorage.removeItem(answersKeyStudent);
-          localStorage.removeItem(answersKeyGuest);
-          const questionsKeyStudent = examQuestionsKey(
-            studentInfo?._id || guestSessionId
-          );
-          const questionsKeyGuest = examQuestionsKey(guestSessionId);
-          localStorage.removeItem(questionsKeyStudent);
-          localStorage.removeItem(questionsKeyGuest);
-          const randomizeKeyStudent = examRandomizeKey(
-            studentInfo?._id || guestSessionId
-          );
-          const randomizeKeyGuest = examRandomizeKey(guestSessionId);
-          localStorage.removeItem(randomizeKeyStudent);
-          localStorage.removeItem(randomizeKeyGuest);
-          const startedKeyStudent = examStartedKey(
-            studentInfo?._id || guestSessionId
-          );
-          const startedKeyGuest = examStartedKey(guestSessionId);
-          localStorage.removeItem(startedKeyStudent);
-          localStorage.removeItem(startedKeyGuest);
-        } catch (e) { }
+        clearExamLocalStorage();
         setIsSubmitted(true);
         navigate(`/confirm-quiz-take/${examID}`, {
           state: {
@@ -608,24 +629,38 @@ const ExaminationTestScreen = () => {
           },
         });
       } else {
-        toast.error("Something went wrong");
+        const errMsg =
+          res?.response?.data?.message ||
+          res?.message ||
+          "Could not submit exam. Please check your connection and retry.";
+        setSubmitError(errMsg);
+        toast.error(errMsg);
       }
-    } catch (e) {
+    } catch (e: any) {
       console.error(e);
-      toast.error("Something went wrong, try again");
+      const errMsg = e?.message || "Something went wrong, please try again";
+      setSubmitError(errMsg);
+      toast.error(errMsg);
     } finally {
       submittingRef.current = false;
       setLoading(false);
       setIsSubmitting(false);
     }
   };
-  // Auto-submit when time is up
+  // Auto-submit once when time expires (avoid infinite retry loops on error)
   useEffect(() => {
-    if (timeUp && !isSubmitted && !isSubmitting) {
+    if (
+      timeUp &&
+      !isSubmitted &&
+      !isSubmitting &&
+      !autoSubmitTriggeredRef.current
+    ) {
+      autoSubmitTriggeredRef.current = true;
       toast.success("Time is up — submitting automatically...");
-      setTimeout(() => {
+      const timeoutId = window.setTimeout(() => {
         handleSubmit();
       }, 250);
+      return () => window.clearTimeout(timeoutId);
     }
   }, [timeUp, isSubmitted, isSubmitting]);
 
@@ -1285,7 +1320,31 @@ const ExaminationTestScreen = () => {
         />
       </div>
 
-      {isQuizDone ? (
+      {((isExamLoading && !quizData) ||
+        (studentInfo?._id && isPerfLoading && !performance) ||
+        (isStudentLoading && !studentInfo)) ? (
+        <div className="flex min-h-[320px] flex-col items-center justify-center gap-3 text-blue-950">
+          <FaSpinner className="animate-spin text-2xl" />
+          <p className="text-sm font-medium">Loading examination...</p>
+        </div>
+      ) : examError ||
+        (!isExamLoading &&
+          (!quizData ||
+            !Array.isArray(myQuizData?.question) ||
+            myQuizData.question.length === 0)) ? (
+        <div className="m-6 flex flex-col items-center justify-center gap-4 rounded-lg border p-8 text-center">
+          <p className="text-base font-semibold text-gray-800">
+            {examError
+              ? "Unable to load this examination right now."
+              : "This examination has no questions or is no longer available."}
+          </p>
+          <Button
+            name="Go Back"
+            className="bg-blue-950 px-6 py-2 text-white"
+            onClick={() => navigate(-1)}
+          />
+        </div>
+      ) : isQuizDone ? (
         <div className="flex justify-center items-center flex-col">
           <img
             src={oops}
@@ -1302,6 +1361,19 @@ const ExaminationTestScreen = () => {
         </div>
       ) : (
         <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-4 overflow-hidden lg:flex-none lg:overflow-visible">
+          {submitError && (
+            <div className="mx-auto flex w-full max-w-[700px] items-center justify-between gap-3 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-xs text-red-700">
+              <span>{submitError}</span>
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={handleSubmit}
+                className="shrink-0 rounded bg-red-600 px-3 py-1.5 font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+              >
+                {isSubmitting ? "Submitting..." : "Retry Submit"}
+              </button>
+            </div>
+          )}
           {/* This Part watch out */}
           {!start && (
             <div className="flex min-h-[320px] w-full flex-col items-center justify-center gap-5 px-4 text-center">
@@ -1343,7 +1415,7 @@ const ExaminationTestScreen = () => {
             </div>
           )}
           {/* Timer */}
-          {activate && timerInSeconds > 0 && (
+          {activate && quizData && timerInSeconds > 0 && (
             <div className="mx-auto flex w-full max-w-[700px] shrink-0 justify-end">
               <div className="flex w-full flex-row items-center justify-between gap-2 rounded-lg border bg-white p-2.5 shadow-sm sm:px-4">
                 <h1 className="mb-0 flex shrink-0 items-center justify-start gap-2 whitespace-nowrap text-xs font-semibold text-blue-950 sm:text-sm">
@@ -1352,13 +1424,10 @@ const ExaminationTestScreen = () => {
                 <div className="w-auto">
                   <CountdownTimer
                     initialSeconds={timerInSeconds}
+                    persistDeadline
                     compact
                     onTimeUp={() => {
                       setTimeUp(true);
-                      try {
-                        // auto-submit when timer ends
-                        handleSubmit();
-                      } catch (e) { }
                     }}
                     storageKey={countdownKey}
                   />
@@ -1370,7 +1439,7 @@ const ExaminationTestScreen = () => {
           {/* Quiz Content */}
           <div className="min-h-0 w-full min-w-0 flex-1 overflow-y-auto overscroll-contain lg:flex-none lg:overflow-visible">
             <div className="flex w-full min-w-0 justify-center">
-              {start && (
+              {start && readQuestion?.length > 0 && (
                 <div className="flex w-full min-w-0 justify-center">
                   <div className="w-full min-w-0 max-w-[700px] rounded-lg bg-white p-4 shadow-xl sm:p-8">
                     <div className="mb-6">
@@ -1386,7 +1455,7 @@ const ExaminationTestScreen = () => {
                         <div
                           className="bg-blue-950 h-2 rounded-full transition-all duration-300"
                           style={{
-                            width: `${((currentQuestion + 1) / readQuestion?.length) * 100
+                            width: `${((currentQuestion + 1) / Math.max(readQuestion?.length || 1, 1)) * 100
                               }%`,
                           }}
                         ></div>
@@ -1452,52 +1521,42 @@ const ExaminationTestScreen = () => {
                               )}
                             </section>
                           )} */}
-                        <span className="min-h-[160px] text-lg text-gray-800">
+                        <span className="min-w-0 text-lg text-gray-800">
                           <MathRenderer
-                            text={
-                              //  false
-                              readQuestion[currentQuestion]?.question?.includes(
-                                "https"
-                              )
-                                ? readQuestion[currentQuestion]?.question
-                                  .slice(
-                                    0,
-                                    readQuestion[currentQuestion]?.question?.indexOf(
-                                      "https"
-                                    )
-                                  )
-                                  .trim()
-                                :
-                                readQuestion[currentQuestion]?.question
-
-
-                            }
+                            text={String(
+                              readQuestion[currentQuestion]?.question || ""
+                            )
+                              .replace(/\[?https?:\/\/[^\s\]]+\]?/g, "")
+                              .trim()}
                           />
                         </span>
                       </div>
-                      {readQuestion[currentQuestion]?.question?.includes(
-                        "https"
-                      ) && (
-                          <img
-                            src={`https://${readQuestion[currentQuestion]?.question.split(
-                              "https://"
-                            )[1]
-                              }`}
-                            alt="Question illustration"
-                            className="h-auto max-w-full object-contain"
-                          />
-                        )}
-                      {/* {readQuestion[currentQuestion]?.images && (
-                      <div>
-                        <br />
-                        {readQuestion[currentQuestion]?.images?.map(
-                          (img: string, i: number) => (
-                            <img src={img} key={i} className="h-60" />
-                          )
-                        )}
-                        <br />
-                      </div>
-                    )} */}
+                      {(() => {
+                        const qItem = readQuestion[currentQuestion];
+                        const inlineUrls = String(qItem?.question || "").match(
+                          /https?:\/\/[^\s\]]+/g
+                        ) || [];
+                        const imgUrls = Array.from(
+                          new Set([
+                            ...(Array.isArray(qItem?.images) ? qItem.images : []),
+                            ...(qItem?.url ? [qItem.url] : []),
+                            ...inlineUrls,
+                          ].filter(Boolean))
+                        );
+                        if (imgUrls.length === 0) return null;
+                        return (
+                          <div className="my-4 space-y-3">
+                            {imgUrls.map((imgUrl: string, imgIdx: number) => (
+                              <img
+                                key={imgIdx}
+                                src={imgUrl}
+                                alt={`Question illustration ${imgIdx + 1}`}
+                                className="max-h-80 h-auto max-w-full rounded border object-contain"
+                              />
+                            ))}
+                          </div>
+                        );
+                      })()}
 
                       {/* Options */}
                       <div className="mt-8" />

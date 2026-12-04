@@ -4,8 +4,8 @@ import { useNavigate, useParams } from "react-router-dom";
 import Button from "../../../components/reUse/Button";
 import LittleHeader from "../../../components/layout/LittleHeader";
 import {
+  useExam,
   useExamination,
-  useQuiz,
 } from "../../../pagesForTeachers/hooks/useTeacher";
 import toast, { Toaster } from "react-hot-toast";
 import oops from "../../../assets/socials/oops-transformed-removebg-preview.png";
@@ -399,8 +399,9 @@ function MathRenderer({ text }) {
 const ExaminationPreviewScreen = () => {
   const navigate = useNavigate();
   const { quizID, subjectID } = useParams();
-  const { quizData } = useQuiz(quizID!);
-  const { examination } = useExamination(subjectID!);
+  const { examData } = useExam(quizID!);
+  const { examination: subjectExam } = useExamination(subjectID!);
+  const examination = examData || subjectExam;
 
   const [state, setState] = useState<any>({});
   const [start, setStart] = useState<boolean>(false);
@@ -416,7 +417,7 @@ const ExaminationPreviewScreen = () => {
     setCurrentPage(1);
   }, [examination]);
 
-  const courseID = quizData?.subjectID;
+  const courseID = examination?.subjectID;
 
   const handleStateChange = (questionIndex: any, optionValue: any) => {
     setState((prev: any) => ({
@@ -428,7 +429,6 @@ const ExaminationPreviewScreen = () => {
   const handleSubmit = () => {
     navigate(`/subjects/${subjectID}`);
   };
-  // const percentage = Math.ceil((score / correctAnswers.length) * 100);
 
   // Prepare question list and pagination
   const questions: any[] =
@@ -441,10 +441,8 @@ const ExaminationPreviewScreen = () => {
   const startIndex = (currentPage - 1) * PAGE_SIZE;
   const pagedQuestions = questions.slice(startIndex, startIndex + PAGE_SIZE);
 
-  const getQuizData = quizData?.quiz[1];
-
-  const timer = parseInt(quizData?.quiz[0]?.instruction?.duration);
-  const timerInSeconds = timer * 3600;
+  const timer = parseFloat(examination?.quiz?.instruction?.duration || "0");
+  const timerInSeconds = Number.isFinite(timer) ? timer * 3600 : 0;
 
   const goToPage = (newPage: number) => {
     setCurrentPage(newPage);
@@ -543,7 +541,7 @@ const ExaminationPreviewScreen = () => {
                       </p>
 
                       <div className="space-y-2 ml-6 flex flex-col max-w-[600px]">
-                        {question.options.map((opt, optIdx) => {
+                        {(Array.isArray(question?.options) ? question.options : []).map((opt, optIdx) => {
                           const isCorrect = isAnswerMatched(opt, question.answer);
                           return (
                             <div
@@ -636,12 +634,14 @@ const ExaminationPreviewScreen = () => {
             </div>
             <div className="text-[16px] italic font-semibold">Section B </div>
 
-            <p
-              className="mt-5 text-blue-950 text-[16px"
-              dangerouslySetInnerHTML={{
-                __html: `${examination?.quiz?.theory}`,
-              }}
-            />
+            {examination?.quiz?.theory ? (
+              <p
+                className="mt-5 text-blue-950 text-[16px]"
+                dangerouslySetInnerHTML={{
+                  __html: examination.quiz.theory,
+                }}
+              />
+            ) : null}
 
             {/* <p>{examination?.quiz?.theory}</p> */}
 

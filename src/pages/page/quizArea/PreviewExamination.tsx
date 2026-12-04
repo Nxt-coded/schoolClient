@@ -68,6 +68,14 @@ const PreviewExamination: FC<any> = ({
             toast.error("Classroom info is still loading. Please try again.");
             return;
           }
+          if (!file) {
+            toast.error("Please select a .docx or .csv question file first.");
+            return;
+          }
+          if (!duration || !mark) {
+            toast.error("Please enter both examination duration and mark per question.");
+            return;
+          }
           setLoading(true);
           const formData: any = new FormData();
           formData.append("instruction", instruction);
@@ -89,6 +97,7 @@ const PreviewExamination: FC<any> = ({
                 await Promise.all([
                   mutate(`api/view-subject-quiz/${subjectID}`),
                   mutate(`api/view-subject-exam/${subjectID}`),
+                  mutate(`api/view-subject-info/${subjectID}`),
                 ]);
                 toast.success("Examination published successfully");
                 navigate(`/subjects/${subjectID}`);

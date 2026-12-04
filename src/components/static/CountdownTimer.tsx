@@ -23,26 +23,38 @@ const CountdownTimer: React.FC<CountdownTimerProps> = ({
     onTimeUpRef.current = onTimeUp;
   }, [onTimeUp]);
 
-  const [seconds, setSeconds] = useState<number>(() => {
+  const resolveInitialSeconds = (targetKey: string, useDeadline: boolean, initSecs: number) => {
     try {
-      if (persistDeadline) {
-        const deadline = Number(localStorage.getItem(`${key}-deadline`));
-        if (deadline > 0) {
-          return Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      if (useDeadline) {
+        const storedDeadline = Number(localStorage.getItem(`${targetKey}-deadline`));
+        if (storedDeadline > 0) {
+          return Math.max(0, Math.ceil((storedDeadline - Date.now()) / 1000));
         }
-        localStorage.setItem(
-          `${key}-deadline`,
-          String(Date.now() + initialSeconds * 1000)
-        );
-        return initialSeconds;
+        if (initSecs > 0) {
+          localStorage.setItem(
+            `${targetKey}-deadline`,
+            String(Date.now() + initSecs * 1000)
+          );
+        }
+        return initSecs;
       }
-      const saved = localStorage.getItem(key);
-      return saved ? Number(saved) : initialSeconds;
+      const saved = localStorage.getItem(targetKey);
+      return saved ? Number(saved) : initSecs;
     } catch (error) {
       console.error("Unable to initialize the countdown:", error);
-      return initialSeconds;
+      return initSecs;
     }
-  });
+  };
+
+  const [seconds, setSeconds] = useState<number>(() =>
+    resolveInitialSeconds(key, persistDeadline, initialSeconds)
+  );
+
+  // Sync seconds if storageKey, persistDeadline, or initialSeconds changes after async load
+  useEffect(() => {
+    hasCalledTimeUp.current = false;
+    setSeconds(resolveInitialSeconds(key, persistDeadline, initialSeconds));
+  }, [key, persistDeadline, initialSeconds]);
 
   // start stable interval once; use functional update to avoid depending on `seconds`
   useEffect(() => {
@@ -78,8 +90,8 @@ const CountdownTimer: React.FC<CountdownTimerProps> = ({
       });
     };
 
-    // if initial is already 0, trigger onTimeUp immediately
-    if (seconds <= 0) {
+    const currentSecs = resolveInitialSeconds(key, false, initialSeconds);
+    if (currentSecs <= 0) {
       try {
         localStorage.removeItem(key);
       } catch (error) {
@@ -100,9 +112,8 @@ const CountdownTimer: React.FC<CountdownTimerProps> = ({
       stopped = true;
       clearInterval(id);
     };
-    // We intentionally do not include `seconds` in deps so interval isn't recreated every tick.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, persistDeadline]);
+  }, [key, persistDeadline, initialSeconds]);
 
   // watch for when seconds reaches 0 to call onTimeUp exactly once
   useEffect(() => {

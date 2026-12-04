@@ -436,26 +436,28 @@ export const useExam = (quizID: string) => {
     };
   }, []);
 
-  const { data: examData, mutate } = useSWR(
-    x,
-    () => {
-      return getExam(quizID!).then((res: any) => {
-        return res.data;
-      });
+  const { data: examData, isLoading, error, mutate } = useSWR(
+    quizID ? x : null,
+    async () => {
+      const res: any = await getExam(quizID!);
+      if (!res || res instanceof Error || res?.isAxiosError) {
+        throw res || new Error("Failed to load examination");
+      }
+      return res?.data ?? null;
     },
     {
-      revalidateOnFocus: true,
-      revalidateOnReconnect: true,
+      revalidateOnFocus: false,
+      revalidateOnReconnect: false,
       refreshInterval: 0,
       revalidateOnMount: true,
     }
   );
 
-  const handleUpdate = async (newData: any) => {
-    mutate(newData, false);
+  const handleUpdate = async (newData?: any, shouldRevalidate = true) => {
+    return mutate(newData, shouldRevalidate);
   };
 
-  return { examData, mutate: handleUpdate };
+  return { examData, isLoading, error, mutate: handleUpdate };
 };
 
 export const useQuiz = (quizID: string) => {
@@ -821,8 +823,8 @@ export const useExamination = (subjectID: string) => {
     }
   );
 
-  const handleUpdate = async (newData: any) => {
-    mutate(newData, false);
+  const handleUpdate = async (newData?: any, shouldRevalidate = true) => {
+    return mutate(newData, shouldRevalidate);
   };
 
   return { examination, isLoading, error, mutate: handleUpdate };
@@ -862,8 +864,8 @@ export const useMidTest = (subjectID: string) => {
     }
   );
 
-  const handleUpdate = async (newData: any) => {
-    midTestMutate(newData, false);
+  const handleUpdate = async (newData?: any, shouldRevalidate = true) => {
+    return midTestMutate(newData, shouldRevalidate);
   };
 
   return { midTest, isLoading, error, midTestMutate: handleUpdate };

@@ -17,6 +17,7 @@ export const matchesCurrentAssessmentPeriod = (
 ): boolean => {
   const term = normalize(currentTerm);
   const session = normalize(currentSession);
+  if (!term && !session) return false;
 
   const pending: unknown[] = Array.isArray(assessment)
     ? [...assessment]
@@ -43,9 +44,12 @@ export const matchesCurrentAssessmentPeriod = (
     if (hasAssessmentShape) {
       const candidateTerm = normalize(candidate.term);
       const candidateSession = normalize(candidate.session);
-      const termMatches = !term || !candidateTerm || candidateTerm === term;
-      const sessionMatches =
-        !session || !candidateSession || candidateSession === session;
+      const termMatches = term
+        ? candidateTerm === term
+        : Boolean(candidateSession);
+      const sessionMatches = session
+        ? !candidateSession || candidateSession === session
+        : Boolean(candidateTerm);
       const hasMeaningfulContent = Boolean(
         candidateTerm ||
           candidateSession ||

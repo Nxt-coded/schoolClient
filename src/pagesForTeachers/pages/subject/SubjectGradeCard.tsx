@@ -30,6 +30,12 @@ import {
 import { ConfirmBulkSaveModal } from "@/components/modals/ConfirmBulkSaveModal";
 import { ConfirmDeleteModal } from "@/components/modals/ConfirmDeleteModal";
 import { Save } from "lucide-react";
+import {
+  calculateWassceGrade,
+  computeCbtExamScore,
+  findStudentPerformance,
+  isApiSaveSuccess,
+} from "@/lib/gradingUtils";
 
 interface iProps {
   props?: any;
@@ -75,24 +81,11 @@ const MainStudentRow: FC<iProps> = ({ props, i, allScores, updateScore }) => {
     ? examPerformance
     : examPerformance?.performance ?? [];
 
-  const matchedPerformance =
-    performanceList.find((p: any) => {
-      if (p?.studentID && props?._id && String(p.studentID) === String(props._id)) {
-        return true;
-      }
-      const name = (p?.studentName ?? "").replace(/\s+/g, " ").trim().toLowerCase();
-      return name === studentFullNameA.replace(/\s+/g, " ") || name === studentFullNameB.replace(/\s+/g, " ");
-    }) ?? null;
+  const matchedPerformance = findStudentPerformance(performanceList, props);
 
   const performanceRating = matchedPerformance?.performanceRating ?? null;
 
-  const performanceRatingII =
-    matchedPerformance &&
-    matchedPerformance.studentScore !== undefined &&
-    matchedPerformance.studentScore !== null
-      ? Number(matchedPerformance.studentScore) *
-        (parseInt(matchedPerformance?.markPerQuestion, 10) || 1)
-      : null;
+  const performanceRatingII = computeCbtExamScore(matchedPerformance);
 
   const { oneStudentPerformanceExam: oneStudentPerformance } =
     useOneExamSubjectStudentPerfomance(
@@ -195,25 +188,14 @@ const MainStudentRow: FC<iProps> = ({ props, i, allScores, updateScore }) => {
       console.error("sync exam effect error:", err);
     }
   }, [result?.exam, computedExamDefault, exam, isEditingExam]);
-  // Calculate grade based on total marks
-  const calculateGrade = (totalMark: number): string => {
-    if (totalMark >= 90) return "A+";
-    if (totalMark >= 80) return "A";
-    if (totalMark >= 70) return "B";
-    if (totalMark >= 60) return "C";
-    if (totalMark >= 50) return "D";
-    if (totalMark >= 40) return "E";
-    return "F";
-  };
-
+  const calculateGrade = calculateWassceGrade;
 
   const makeGrade = async () => {
     try {
       setLoading(true);
 
-      // Use entered values if available, otherwise use existing result data
-      const test4Score = test4 ? parseInt(test4) : result?.test4 || 0;
-      // const examScore = exam ? parseInt(exam) : result?.exam || 0;
+      const test4Score =
+        test4 !== "" ? parseInt(test4, 10) : (result?.test4 ?? 0);
       const examScore =
         exam !== ""
           ? parseInt(exam, 10)
@@ -231,8 +213,7 @@ const MainStudentRow: FC<iProps> = ({ props, i, allScores, updateScore }) => {
         examScore;
       const grade = calculateGrade(totalMark);
 
-      await createGradeScore(
-        // teacherInfo?._id,
+      const response = await createGradeScore(
         props?._id,
         {
           subject: subjectInfo?.subjectTitle,
@@ -241,9 +222,21 @@ const MainStudentRow: FC<iProps> = ({ props, i, allScores, updateScore }) => {
           test3: result?.test3 || 0,
           test4: test4Score,
           exam: examScore,
-          teacherComment: teacherComment,
+          ...(teacherComment && teacherComment.trim() !== ""
+            ? { teacherComment: teacherComment.trim() }
+            : {}),
         }
       );
+
+      if (!isApiSaveSuccess(response)) {
+        setLoading(false);
+        toast.error(
+          response?.response?.data?.message ||
+            response?.message ||
+            "Failed to add grade. Please try again."
+        );
+        return;
+      }
 
       // Update local display state immediately
       setDisplayGrade({
@@ -254,7 +247,7 @@ const MainStudentRow: FC<iProps> = ({ props, i, allScores, updateScore }) => {
         test3: result?.test3 || 0,
         test4: test4Score,
         exam: examScore,
-        teacherComment: teacherComment,
+        teacherComment: teacherComment || result?.teacherComment,
       });
 
       // Refresh data from server
@@ -263,9 +256,9 @@ const MainStudentRow: FC<iProps> = ({ props, i, allScores, updateScore }) => {
       setLoading(false);
       toast.success("Grade added successfully!");
 
-      // Clear input fields
-      setTest4("");
-      setExam(result?.exam ? result.exam.toString() : "");
+      setTest4(String(test4Score));
+      setExam(String(examScore));
+      setIsEditingExam(false);
       setTeacherComment("");
     } catch (error: any) {
       setLoading(false);
@@ -437,7 +430,13 @@ const MainStudentRow: FC<iProps> = ({ props, i, allScores, updateScore }) => {
           }
           className={`pl-4 py-3 w-[85%] bg-black text-white hover:bg-neutral-800 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed`}
           onClick={makeGrade}
-          disabled={loading || !canEdit || ((!test4 || test4 === "0") && (!exam || exam === "0") && (!teacherComment || teacherComment.trim() === ""))}
+          disabled={
+            loading ||
+            !canEdit ||
+            (test4 === "" &&
+              exam === "" &&
+              (!teacherComment || teacherComment.trim() === ""))
+          }
         />
         {result && canEdit && (
           <div 
@@ -551,41 +550,60 @@ const SubjectGradeCard = () => {
     try {
       setBulkLoading(true);
       
-      const promises = sortedStudents.map(async (student: any) => {
-        const score = allScores[student._id] || {};
+      const responses = await Promise.all(
+        sortedStudents.map(async (student: any) => {
+          const score = allScores[student._id] || {};
 
-        const test4Score = score.test4 && score.test4 !== "" ? parseInt(score.test4) : score.existingTest4 || 0;
-        
-        let examScore = 0;
-        if (score.exam && score.exam !== "") {
-          examScore = parseInt(score.exam, 10);
-        } else if (score.existingExam !== undefined && score.existingExam !== null && score.existingExam !== 0) {
-          examScore = score.existingExam;
-        } else if (score.computedExamDefault !== undefined && score.computedExamDefault !== "" && !isNaN(Number(score.computedExamDefault))) {
-          examScore = Math.round(Number(score.computedExamDefault));
-        }
+          const test4Score =
+            score.test4 !== undefined && score.test4 !== ""
+              ? parseInt(score.test4, 10)
+              : score.existingTest4 ?? 0;
 
-        return createGradeScore(student._id, {
-          subject: subjectInfo?.subjectTitle,
-          test4: test4Score,
-          exam: examScore,
-          teacherComment: score.teacherComment || "",
-        });
-      });
+          let examScore = 0;
+          if (score.exam !== undefined && score.exam !== "") {
+            examScore = parseInt(score.exam, 10);
+          } else if (
+            score.existingExam !== undefined &&
+            score.existingExam !== null
+          ) {
+            examScore = score.existingExam;
+          } else if (
+            score.computedExamDefault !== undefined &&
+            score.computedExamDefault !== "" &&
+            !isNaN(Number(score.computedExamDefault))
+          ) {
+            examScore = Math.round(Number(score.computedExamDefault));
+          }
 
-      await Promise.all(promises);
-      
+          return createGradeScore(student._id, {
+            subject: subjectInfo?.subjectTitle,
+            test4: test4Score,
+            exam: examScore,
+            ...(score.teacherComment && score.teacherComment.trim() !== ""
+              ? { teacherComment: score.teacherComment.trim() }
+              : {}),
+          });
+        })
+      );
+
+      const failedCount = responses.filter((res) => !isApiSaveSuccess(res)).length;
+
       // Refresh all students data
       const mutatePromises = sortedStudents.map((student: any) => 
         mutate(`api/student-report-card/${student._id}`)
       );
       await Promise.all(mutatePromises);
 
-      toast.success(`Successfully added scores for ${sortedStudents.length} students`);
-      setIsBulkModalOpen(false);
       setBulkLoading(false);
-      // Clear inputs that were saved
-      setAllScores({});
+      if (failedCount > 0) {
+        toast.error(
+          `${sortedStudents.length - failedCount} saved, ${failedCount} failed to save`
+        );
+      } else {
+        toast.success(`Successfully added scores for ${sortedStudents.length} students`);
+        setIsBulkModalOpen(false);
+        setAllScores({});
+      }
     } catch (error) {
       setBulkLoading(false);
       toast.error("An error occurred during bulk save.");

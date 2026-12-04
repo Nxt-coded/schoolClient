@@ -27,6 +27,7 @@ import { useOneExamSubjectStudentPerfomance } from "@/pagesForTeachers/hooks/use
 import { createGradeScore } from "@/pagesForTeachers/api/teachersAPI";
 import { ConfirmBulkSaveModal } from "@/components/modals/ConfirmBulkSaveModal";
 import { Save } from "lucide-react";
+import { findStudentPerformance, isApiSaveSuccess } from "@/lib/gradingUtils";
 
 interface iProps {
   props?: any;
@@ -119,20 +120,12 @@ const MainStudentRow: FC<iProps> = ({ props, i, data, teacherID, allScores, upda
     }
   }, [result?.test4, result?.exam]);
 
-  const readResultData = (props: any) => {
-    let readData: any = oneStudentPerformance?.find((el: any) => {
-      return (
-        el.studentName ===
-        `${props?.studentFirstName} ${props?.studentLastName}`
-      );
-    });
-
-    return readData;
-  };
+  const readResultData = (studentRow: any) =>
+    findStudentPerformance(oneStudentPerformance || [], studentRow);
 
   const makeGrade = async () => {
     try {
-      if (!test4 && !exam) {
+      if (test4 === "" && exam === "") {
         toast.error("Please enter at least one score");
         return;
       }
@@ -140,11 +133,11 @@ const MainStudentRow: FC<iProps> = ({ props, i, data, teacherID, allScores, upda
       setLoading(true);
       const res = await createGradeScore(props?._id, {
         subject: subjectInfo?.subjectTitle,
-        test4: test4 ? parseInt(test4) : result?.test4 || 0,
-        exam: exam ? parseInt(exam) : result?.exam || 0,
+        test4: test4 !== "" ? parseInt(test4, 10) : (result?.test4 ?? 0),
+        exam: exam !== "" ? parseInt(exam, 10) : (result?.exam ?? 0),
       });
 
-      if (res.status === 200) {
+      if (isApiSaveSuccess(res)) {
         await mutate(`api/student-report-card/${props?._id}`);
         toast.success("Grade updated successfully");
 

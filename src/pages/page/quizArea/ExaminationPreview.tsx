@@ -436,37 +436,39 @@ const ExaminationPreviewScreen = () => {
                       <span className="text-lg text-gray-800">
 
                         <MathRenderer
-                          text={question?.question.includes("https") ? question.question
-                            .slice(0, question?.question.indexOf("https"))
-                            .trim() : question.question
-                            
-                          }
+                          text={String(question?.question || "")
+                            .replace(/\[?https?:\/\/[^\s\]]+\]?/g, "")
+                            .trim()}
                         />
                       </span>
                     </div>
 
-                    {question?.images && (
-                      <div>
-                        <br />
-                        {question?.images?.map((img: string, i: number) => (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            key={i}
-                            src={img}
-                            alt={`question-${index}-img-${i}`}
-                          />
-                        ))}
-                        <br />
-                      </div>
-                    )}
-
-                    {question?.question.includes("https") && (
-                      <img
-                        src={`https://${
-                          question?.question.split("https://")[1]
-                        }`}
-                      />
-                    )}
+                    {(() => {
+                      const inlineUrls =
+                        String(question?.question || "").match(/https?:\/\/[^\s\]]+/g) || [];
+                      const imgUrls = Array.from(
+                        new Set([
+                          ...(Array.isArray(question?.images) ? question.images : []),
+                          ...(question?.url ? [question.url] : []),
+                          ...inlineUrls,
+                        ].filter(Boolean))
+                      );
+                      if (imgUrls.length === 0) return null;
+                      return (
+                        <div>
+                          <br />
+                          {imgUrls.map((img: string, i: number) => (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              key={i}
+                              src={img}
+                              alt={`question-${index}-img-${i}`}
+                            />
+                          ))}
+                          <br />
+                        </div>
+                      );
+                    })()}
 
                     <div className="ml-8">
                       <p className="text-[12px] mt-5">
@@ -477,7 +479,7 @@ const ExaminationPreviewScreen = () => {
                       </p>
 
                       <div className="space-y-2 ml-6 flex flex-col max-w-[600px]">
-                        {question.options.map((opt, optIdx) => {
+                        {(Array.isArray(question?.options) ? question.options : []).map((opt, optIdx) => {
                           const isCorrect = isAnswerMatched(opt, question.answer);
                           return (
                             <div

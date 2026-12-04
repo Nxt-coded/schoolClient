@@ -20,7 +20,8 @@ import moment from "moment";
 const ExamResultSetupRecordScreen = () => {
   const { subjectID, examID } = useParams();
 
-  const { examPerformance, mutate } = useExamSubjectPerfomance(examID!);
+  const { examPerformance, isLoading: isPerfLoading, mutate } =
+    useExamSubjectPerfomance(examID!);
   const { subjectInfo } = useSujectInfo(subjectID!);
   const navigate = useNavigate();
 
@@ -220,15 +221,15 @@ const ExamResultSetupRecordScreen = () => {
       <Toaster position="top-center" reverseOrder={true} />
       <div className="ml-5 pt-2 print:hidden">
         <LittleHeader
-          name={` Students ${quizData?.status
+          name={` Students ${(quizData?.status || "examination")
             .charAt(0)
             .toUpperCase()
-            .concat(quizData?.status.slice(1))} Results`}
+            .concat((quizData?.status || "examination").slice(1))} Results`}
         />
       </div>
 
       <div className="container mx-auto px-4 py-8">
-        {loading ? (
+        {isPerfLoading && !localStudents?.performance ? (
           <div className="flex justify-center items-center h-64">
             <div className="loader ease-linear rounded-full border-8 border-t-8 border-gray-200 h-16 w-16"></div>
           </div>
@@ -238,7 +239,8 @@ const ExamResultSetupRecordScreen = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
           >
-            {students?.length <= 0 ? (
+            {!localStudents?.performance ||
+            localStudents.performance.length === 0 ? (
               <p className="text-center text-gray-600">
                 No Test Results Submitted.
               </p>
@@ -599,7 +601,7 @@ const ExamResultSetupRecordScreen = () => {
                     setLoading(true);
                     removePerformance(recordToDelete)
                       .then((res) => {
-                        if (res.status === 200) {
+                        if (res?.status === 200 || res?.status === 201) {
                           setLocalStudents((prev: any) => {
                             if (!prev) return prev;
                             return {
@@ -613,6 +615,12 @@ const ExamResultSetupRecordScreen = () => {
                           setRecordToDelete("");
                           if (mutate) mutate();
                           toast.success("Record removed successfully");
+                        } else {
+                          toast.error(
+                            res?.response?.data?.message ||
+                              res?.message ||
+                              "Failed to remove record"
+                          );
                         }
                       })
                       .catch((err) => {

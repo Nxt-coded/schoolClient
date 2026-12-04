@@ -39,6 +39,12 @@ import {
 } from "@/pagesForTeachers/hooks/useTeacher";
 import { ConfirmBulkSaveModal } from "@/components/modals/ConfirmBulkSaveModal";
 import { Save } from "lucide-react";
+import {
+  calculateWassceGrade,
+  computeCbtExamScore,
+  findStudentPerformance,
+  isApiSaveSuccess,
+} from "@/lib/gradingUtils";
 
 interface iProps {
   props?: any;
@@ -95,23 +101,10 @@ const MainStudentRow: FC<iProps> = ({ props, i, allScores, updateScore }) => {
   const performanceList: any[] =
     onePerfList.length > 0 ? onePerfList : examPerfList;
 
-  const matchedPerformance =
-    performanceList.find((p: any) => {
-      if (p?.studentID && props?._id && String(p.studentID) === String(props._id)) {
-        return true;
-      }
-      const name = (p?.studentName ?? "").replace(/\s+/g, " ").trim().toLowerCase();
-      return name === studentFullNameA.replace(/\s+/g, " ") || name === studentFullNameB.replace(/\s+/g, " ");
-    }) ?? null;
+  const matchedPerformance = findStudentPerformance(performanceList, props);
 
   const performanceRating = matchedPerformance?.performanceRating ?? null;
-  const performanceRatingII =
-    matchedPerformance &&
-    matchedPerformance.studentScore !== undefined &&
-    matchedPerformance.studentScore !== null
-      ? Number(matchedPerformance.studentScore) *
-        (parseInt(matchedPerformance?.markPerQuestion, 10) || 1)
-      : null;
+  const performanceRatingII = computeCbtExamScore(matchedPerformance);
 
 
   const [loading, setLoading] = useState<boolean>(false);
@@ -152,7 +145,11 @@ const MainStudentRow: FC<iProps> = ({ props, i, allScores, updateScore }) => {
   const studentScores = allScores?.[props?._id] || {};
   
   const [test4, setTest4] = useState(
-    studentScores.test4 !== undefined ? studentScores.test4 : (result?.test4 ? result.test4.toString() : "")
+    studentScores.test4 !== undefined
+      ? studentScores.test4
+      : result?.test4 !== undefined && result?.test4 !== null
+      ? result.test4.toString()
+      : ""
   );
   const [exam, setExam] = useState<string>(
     studentScores.exam !== undefined ? studentScores.exam : ""
@@ -169,16 +166,7 @@ const MainStudentRow: FC<iProps> = ({ props, i, allScores, updateScore }) => {
     }
   }, [test4, exam, teacherComment]);
 
-  // Calculate grade based on total marks
-  const calculateGrade = (totalMark: number): string => {
-    if (totalMark >= 90) return "A+";
-    if (totalMark >= 80) return "A";
-    if (totalMark >= 70) return "B";
-    if (totalMark >= 60) return "C";
-    if (totalMark >= 50) return "D";
-    if (totalMark >= 40) return "E";
-    return "F";
-  };
+  const calculateGrade = calculateWassceGrade;
 
   const computedExamDefault =
     performanceRatingII !== null && performanceRatingII !== undefined
@@ -210,9 +198,8 @@ const MainStudentRow: FC<iProps> = ({ props, i, allScores, updateScore }) => {
     try {
       setLoading(true);
 
-      // Use entered values if available, otherwise use existing result data
-      const test4Score = test4 ? parseInt(test4) : result?.test4 || 0;
-      // const examScore = exam ? parseInt(exam) : result?.exam || 0;
+      const test4Score =
+        test4 !== "" ? parseInt(test4, 10) : (result?.test4 ?? 0);
       const examScore =
         exam !== ""
           ? parseInt(exam, 10)
@@ -237,8 +224,20 @@ const MainStudentRow: FC<iProps> = ({ props, i, allScores, updateScore }) => {
         test3: result?.test3 || 0,
         test4: test4Score,
         exam: examScore,
-        teacherComment: teacherComment,
+        ...(teacherComment && teacherComment.trim() !== ""
+          ? { teacherComment: teacherComment.trim() }
+          : {}),
       });
+
+      if (!isApiSaveSuccess(response)) {
+        setLoading(false);
+        toast.error(
+          response?.response?.data?.message ||
+            response?.message ||
+            "Failed to save grade. Please try again."
+        );
+        return;
+      }
 
       // Update local display state immediately
       setDisplayGrade({
@@ -249,7 +248,7 @@ const MainStudentRow: FC<iProps> = ({ props, i, allScores, updateScore }) => {
         test3: result?.test3 || 0,
         test4: test4Score,
         exam: examScore,
-        teacherComment: teacherComment,
+        teacherComment: teacherComment || result?.teacherComment,
       });
 
       // Refresh data from server
@@ -435,7 +434,12 @@ const MainStudentRow: FC<iProps> = ({ props, i, allScores, updateScore }) => {
           }
           className="pl-4 py-3 w-[85%] bg-black text-white hover:bg-neutral-800 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
           onClick={makeGrade}
-          disabled={loading || ((!test4 || test4 === "0") && (!exam || exam === "0") && (!teacherComment || teacherComment.trim() === ""))}
+          disabled={
+            loading ||
+            (test4 === "" &&
+              exam === "" &&
+              (!teacherComment || teacherComment.trim() === ""))
+          }
         />
         {result && (
           <div 
@@ -539,36 +543,54 @@ const SubjectGradeCard = () => {
 
   const studentsWithInput = sortedStudents.filter((student: any) => {
     const score = allScores[student._id];
-    return score && (score.test4 || score.exam || score.teacherComment);
+    return (
+      score &&
+      ((score.test4 !== undefined && score.test4 !== "") ||
+        (score.exam !== undefined && score.exam !== "") ||
+        (score.teacherComment && score.teacherComment.trim() !== ""))
+    );
   });
 
   const handleBulkSave = async () => {
     try {
       setBulkLoading(true);
       
-      const promises = studentsWithInput.map(async (student: any) => {
-        const score = allScores[student._id];
-        return createGradeScore(student._id, {
-          subject: subjectInfo?.subjectTitle,
-          test4: score.test4 ? parseInt(score.test4) : 0,
-          exam: score.exam ? parseInt(score.exam) : 0,
-          teacherComment: score.teacherComment || "",
-        });
-      });
+      const responses = await Promise.all(
+        studentsWithInput.map(async (student: any) => {
+          const score = allScores[student._id];
+          return createGradeScore(student._id, {
+            subject: subjectInfo?.subjectTitle,
+            ...(score.test4 !== undefined && score.test4 !== ""
+              ? { test4: parseInt(score.test4, 10) }
+              : {}),
+            ...(score.exam !== undefined && score.exam !== ""
+              ? { exam: parseInt(score.exam, 10) }
+              : {}),
+            ...(score.teacherComment && score.teacherComment.trim() !== ""
+              ? { teacherComment: score.teacherComment.trim() }
+              : {}),
+          });
+        })
+      );
 
-      await Promise.all(promises);
-      
+      const failedCount = responses.filter((res) => !isApiSaveSuccess(res)).length;
+
       // Refresh all students data
       const mutatePromises = studentsWithInput.map((student: any) => 
         mutate(`api/student-report-card/${student._id}`)
       );
       await Promise.all(mutatePromises);
 
-      toast.success(`Successfully added scores for ${studentsWithInput.length} students`);
-      setIsBulkModalOpen(false);
       setBulkLoading(false);
-      // Clear inputs that were saved
-      setAllScores({});
+      if (failedCount > 0) {
+        toast.error(
+          `${studentsWithInput.length - failedCount} saved, ${failedCount} failed to save`
+        );
+      } else {
+        toast.success(`Successfully added scores for ${studentsWithInput.length} students`);
+        setIsBulkModalOpen(false);
+        setAllScores({});
+      }
     } catch (error) {
       setBulkLoading(false);
       toast.error("An error occurred during bulk save.");

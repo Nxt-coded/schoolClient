@@ -68,16 +68,24 @@ const SubjectCard: FC<{ subject: any; dept?: string; classInfo?: any }> = ({
     fallback: any,
     activeKey: "startExam" | "startMidTest"
   ) => {
+    const now = Date.now();
     const candidates = [
       primary?.exam,
       primary,
       ...(Array.isArray(fallback) ? fallback : [fallback]),
     ].filter((item) => item && typeof item === "object");
-    return candidates.find(
-      (item) =>
-        item[activeKey] === true &&
-        matchesCurrentAssessmentPeriod(item, currentTerm, currentSession)
-    );
+    return candidates.find((item) => {
+      if (item[activeKey] !== true) return false;
+      if (!matchesCurrentAssessmentPeriod(item, currentTerm, currentSession)) {
+        return false;
+      }
+      if (item.opensAt && item.closesAt) {
+        const opens = new Date(item.opensAt).getTime();
+        const closes = new Date(item.closesAt).getTime();
+        if (now < opens || now > closes) return false;
+      }
+      return true;
+    });
   };
 
   const activeMidTest = resolveActive(
@@ -91,29 +99,57 @@ const SubjectCard: FC<{ subject: any; dept?: string; classInfo?: any }> = ({
     "startExam"
   );
 
+  // Use the resolved active exam/midTest's dept when filtering
+  const resolvedExamDept = String(
+    activeExam?.quiz?.instruction?.dept ||
+      examination?.quiz?.instruction?.dept ||
+      ""
+  )
+    .toLowerCase()
+    .trim();
+  const resolvedMidDept = String(
+    activeMidTest?.quiz?.instruction?.dept ||
+      midTest?.quiz?.instruction?.dept ||
+      ""
+  )
+    .toLowerCase()
+    .trim();
+
   const midMatch = Boolean(activeMidTest);
   const examMatch = Boolean(activeExam);
 
-  const shouldDisplay = (midMatch || examMatch) && matchesDept;
+  const shouldDisplay =
+    (midMatch || examMatch) &&
+    (!normalizedFilter ||
+      resolvedExamDept === normalizedFilter ||
+      resolvedMidDept === normalizedFilter);
   const { performance } = useStudentPerfomance(studentInfo?._id);
 
   if (!shouldDisplay) return null;
 
-  // Only mark done if the student completed THIS TERM's active exam/midTest
+  // Only mark done if the student completed THIS TERM + THIS ROUND's active exam/midTest
   const activeExamID = activeExam?._id?.toString?.();
   const activeMidTestID = activeMidTest?._id?.toString?.();
+  const activeExamRound = String(activeExam?.currentRound || 1);
+  const activeMidRound = String(activeMidTest?.currentRound || 1);
 
   const hasCompletedMidTest = Boolean(
     activeMidTestID &&
       performance?.performance?.some(
-        (perf: any) => perf?.quizDone && perf?.quizID === activeMidTestID
+        (perf: any) =>
+          perf?.quizDone &&
+          perf?.quizID === activeMidTestID &&
+          String(perf?.roundID || 1) === activeMidRound
       )
   );
 
   const hasCompletedExam = Boolean(
     activeExamID &&
       performance?.performance?.some(
-        (perf: any) => perf?.quizDone && perf?.quizID === activeExamID
+        (perf: any) =>
+          perf?.quizDone &&
+          perf?.quizID === activeExamID &&
+          String(perf?.roundID || 1) === activeExamRound
       )
   );
 
@@ -266,16 +302,24 @@ const SubjectCardWithCounter: FC<{
     fallback: any,
     activeKey: "startExam" | "startMidTest"
   ) => {
+    const now = Date.now();
     const candidates = [
       primary?.exam,
       primary,
       ...(Array.isArray(fallback) ? fallback : [fallback]),
     ].filter((item) => item && typeof item === "object");
-    return candidates.find(
-      (item) =>
-        item[activeKey] === true &&
-        matchesCurrentAssessmentPeriod(item, currentTerm, currentSession)
-    );
+    return candidates.find((item) => {
+      if (item[activeKey] !== true) return false;
+      if (!matchesCurrentAssessmentPeriod(item, currentTerm, currentSession)) {
+        return false;
+      }
+      if (item.opensAt && item.closesAt) {
+        const opens = new Date(item.opensAt).getTime();
+        const closes = new Date(item.closesAt).getTime();
+        if (now < opens || now > closes) return false;
+      }
+      return true;
+    });
   };
 
   const activeMidTest = resolveActive(
@@ -292,24 +336,50 @@ const SubjectCardWithCounter: FC<{
   const midMatch = Boolean(activeMidTest);
   const examMatch = Boolean(activeExam);
 
-  const shouldDisplay = (midMatch || examMatch) && matchesDept;
+  const resolvedExamDept = String(
+    activeExam?.quiz?.instruction?.dept ||
+      examination?.quiz?.instruction?.dept ||
+      ""
+  )
+    .toLowerCase()
+    .trim();
+  const resolvedMidDept = String(
+    activeMidTest?.quiz?.instruction?.dept ||
+      midTest?.quiz?.instruction?.dept ||
+      ""
+  )
+    .toLowerCase()
+    .trim();
+  const shouldDisplay =
+    (midMatch || examMatch) &&
+    (!normalizedFilter ||
+      resolvedExamDept === normalizedFilter ||
+      resolvedMidDept === normalizedFilter);
 
   const { performance } = useStudentPerfomance(studentInfo?._id);
 
   const activeExamID = activeExam?._id?.toString?.();
   const activeMidTestID = activeMidTest?._id?.toString?.();
+  const activeExamRound = String(activeExam?.currentRound || 1);
+  const activeMidRound = String(activeMidTest?.currentRound || 1);
 
   const hasCompletedMidTest = Boolean(
     activeMidTestID &&
       performance?.performance?.some(
-        (perf: any) => perf?.quizDone && perf?.quizID === activeMidTestID
+        (perf: any) =>
+          perf?.quizDone &&
+          perf?.quizID === activeMidTestID &&
+          String(perf?.roundID || 1) === activeMidRound
       )
   );
 
   const hasCompletedExam = Boolean(
     activeExamID &&
       performance?.performance?.some(
-        (perf: any) => perf?.quizDone && perf?.quizID === activeExamID
+        (perf: any) =>
+          perf?.quizDone &&
+          perf?.quizID === activeExamID &&
+          String(perf?.roundID || 1) === activeExamRound
       )
   );
 

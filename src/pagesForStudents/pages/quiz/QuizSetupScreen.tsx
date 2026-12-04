@@ -9,19 +9,32 @@ import {
   useSujectQuiz,
 } from "../../../pagesForTeachers/hooks/useTeacher";
 import { useStudentInfo } from "../../hooks/useStudentHook";
+import { useStudentPerfomance } from "../../../pagesForTeachers/hooks/useQuizHook";
 import { useState, useEffect } from "react";
 import _ from "lodash";
 import { GoGoal } from "react-icons/go";
+import { FaSpinner } from "react-icons/fa6";
 
 const QuizSetupScreen = () => {
   const { subjectID } = useParams();
   const navigate = useNavigate();
   const { studentInfo } = useStudentInfo();
   const { subjectQuiz } = useSujectQuiz(subjectID!);
-  const { examination } = useExamination(subjectID!);
+  const { examination, isLoading: examLoading } = useExamination(subjectID!);
+  const { performance } = useStudentPerfomance(studentInfo?._id) as any;
 
   const { midTest } = useMidTest(subjectID!);
   const [completedQuizzes, setCompletedQuizzes] = useState<string[]>([]);
+
+  const hasCompletedExam = Boolean(
+    examination?._id &&
+      performance?.performance?.some(
+        (p: any) =>
+          p?.quizDone &&
+          p?.quizID === examination._id &&
+          String(p?.roundID || 1) === String(examination?.currentRound || 1)
+      )
+  );
 
   const [loadingTest, setLoadingTest] = useState<boolean>(false);
 
@@ -47,7 +60,12 @@ console.log(subjectQuiz?.quiz)
       <div className="mt-10" />
 
       <div>
-        {examination?.startExam ? (
+        {examLoading && !examination ? (
+          <div className="flex items-center gap-2 py-6 text-sm text-blue-950">
+            <FaSpinner className="animate-spin" />
+            <span>Loading examination details...</span>
+          </div>
+        ) : examination?.startExam ? (
           <div>
             <div className="border p-6 rounded-md min-h-[300px] flex flex-col relative overflow-hidden shadow-lg hover:shadow-2xl transition-shadow duration-300">
               <div className="absolute top-0 right-0 text-[200px] opacity-5 font-bold text-red-300">
@@ -64,17 +82,23 @@ console.log(subjectQuiz?.quiz)
                     {examination?.term} {examination?.subjectTitle}
                   </p>
                 </div>
-                <Link
-                  to={`/examination/details/${examination?._id}`}
-                  onClick={() => {
-                    localStorage.removeItem("countdown");
-                  }}
-                >
-                  <MdPlayCircle
-                    size={80}
-                    className="opacity-60 text-red-600 hover:text-red-400 transition-all duration-300"
-                  />
-                </Link>
+                {hasCompletedExam ? (
+                  <span className="rounded-md bg-green-100 px-3 py-1.5 text-xs font-semibold text-green-700">
+                    Completed
+                  </span>
+                ) : (
+                  <Link
+                    to={`/examination/details/${examination?._id}`}
+                    onClick={() => {
+                      localStorage.removeItem("countdown");
+                    }}
+                  >
+                    <MdPlayCircle
+                      size={80}
+                      className="opacity-60 text-red-600 hover:text-red-400 transition-all duration-300"
+                    />
+                  </Link>
+                )}
               </div>
 
               <div className="flex flex-col mb-3">
@@ -90,8 +114,9 @@ console.log(subjectQuiz?.quiz)
 
               <div>
                 <p className="text-[14px] my-5 italic">
-                  Students can't access this Examination Questions yet, <br />{" "}
-                  change the accessibility of students to take test!{" "}
+                  {hasCompletedExam
+                    ? "You have already submitted this examination."
+                    : "This examination is open and ready to take."}
                 </p>
               </div>
 
