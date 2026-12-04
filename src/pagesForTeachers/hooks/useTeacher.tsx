@@ -395,8 +395,12 @@ export const useSujectQuiz = (subjectID: string) => {
     };
   }, []);
 
-  const { data: subjectQuiz, mutate } = useSWR(
-    x,
+  const {
+    data: subjectQuiz,
+    mutate,
+    isLoading: subjectLoading,
+  } = useSWR(
+    subjectID ? x : null,
     () => {
       return readSubjectQuiz(subjectID!).then((res: any) => {
         return res.data;
@@ -414,7 +418,7 @@ export const useSujectQuiz = (subjectID: string) => {
     mutate(newData, false);
   };
 
-  return { subjectQuiz, mutate: handleUpdate };
+  return { subjectQuiz, subjectLoading, mutate: handleUpdate };
 };
 
 export const useExam = (quizID: string) => {

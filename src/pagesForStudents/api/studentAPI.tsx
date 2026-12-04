@@ -8,7 +8,7 @@ import axios from "axios";
 // const URL: string = import.meta.env.VITE_MAIN_URL;
 // export const URL: string = "https://schoolserver-wrpc.onrender.com/api";
 
-// const URL: string = "https://schoolserver-wrpc.onrender.comapi";
+// const URL: string = "http://localhost:2244api";
 export const URL: string = "https://schoolserver-wrpc.onrender.com/api";
 // export const URL: string = "https://start-school-be.vercel.app/api";
 

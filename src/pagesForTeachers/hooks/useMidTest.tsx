@@ -16,17 +16,15 @@ export const useMidTest = (subjectID: string) => {
 };
 
 export const useExaminationQuiz = (subjectID: string) => {
-  const {
-    data,
-    error,
-    mutate,
-  } = useSWR(`api/view-subject-exam/${subjectID}`, () =>
-    viewExamination(subjectID)
+  const { data, error, mutate, isLoading } = useSWR(
+    subjectID ? `api/view-subject-exam/${subjectID}` : null,
+    () => viewExamination(subjectID)
   );
 
   return {
     data,
-    midTestLoading: !error && !data,
+    isLoading,
+    midTestLoading: isLoading,
     midTestError: error,
     mutate,
   };

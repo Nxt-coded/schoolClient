@@ -57,16 +57,25 @@ import { useExaminationQuiz } from "@/pagesForTeachers/hooks/useMidTest";
 import { useSchoolData } from "@/pages/hook/useSchoolAuth";
 import SubjectClassLabel from "../../components/SubjectClassLabel";
 import { matchesCurrentAssessmentPeriod } from "@/lib/assessmentPeriod";
+import TableLoadingState from "@/components/reUse/TableLoadingState";
 
 const QuizSetupScreen = () => {
   const [state, setState] = useState<any>({});
   const { teacherInfo } = useTeacherInfo();
   const { subjectID } = useParams();
-  const { subjectQuiz } = useSujectQuiz(subjectID!);
-  const { data: examination, mutate: examMutate } = useExaminationQuiz(
-    subjectID!
-  );
-  const { midTest, midTestMutate } = useMidTest(subjectID!);
+  const { subjectQuiz, subjectLoading } = useSujectQuiz(subjectID!);
+  const {
+    data: examination,
+    mutate: examMutate,
+    isLoading: examLoading,
+  } = useExaminationQuiz(subjectID!);
+  const {
+    midTest,
+    isLoading: midTestLoading,
+    midTestMutate,
+  } = useMidTest(subjectID!);
+
+  const isAssessmentLoading = subjectLoading || examLoading || midTestLoading;
   const { schoolAnnouncement } = useSchoolAnnouncement(teacherInfo?.schoolIDs);
   const { data: schoolInfoData } = useSchoolData();
 
@@ -250,7 +259,13 @@ const QuizSetupScreen = () => {
 
   return (
     <div className="text-blue-950  relative">
-      <LittleHeader name={`Viewing ${subjectQuiz?.subjectTitle} Quiz`} />
+      <LittleHeader
+        name={
+          subjectQuiz?.subjectTitle
+            ? `Viewing ${subjectQuiz.subjectTitle} Quiz`
+            : "Viewing Subject Quiz"
+        }
+      />
       <div className="mb-4">
         <Link
           to={`/question-bank/${subjectID}`}
@@ -437,8 +452,14 @@ const QuizSetupScreen = () => {
         </div>
       </div>
 
-      <div>
-        {hasCurrentExam ? (
+      {isAssessmentLoading ? (
+        <div className="border border-dashed rounded-md bg-white shadow-sm">
+          <TableLoadingState message="Loading subject assessments..." />
+        </div>
+      ) : (
+        <>
+          <div>
+            {hasCurrentExam ? (
           <div>
             <div className="border p-6 rounded-md min-h-[300px] flex flex-col relative overflow-hidden shadow-lg hover:shadow-2xl transition-shadow duration-300">
               <div className="absolute top-0 right-0 text-[200px] opacity-5 font-bold text-red-300">
@@ -1430,11 +1451,13 @@ const QuizSetupScreen = () => {
             ))}
           </div>
         </div>
-      ) : (
-        <div className="flex flex-col items-center justify-center px-4 py-1 mt-3">
-          <FaCheckDouble size={13} />
-          <p className="mt-3 text-[12px] font-medium">No Test set yet</p>
-        </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center px-4 py-1 mt-3">
+            <FaCheckDouble size={13} />
+            <p className="mt-3 text-[12px] font-medium">No Test set yet</p>
+          </div>
+        )}
+        </>
       )}
 
       <div className="absolute top-0"></div>
