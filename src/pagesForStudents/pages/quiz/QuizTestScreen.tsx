@@ -1,10 +1,14 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   isAnswerMatched,
   isQuestionAnswerCorrect,
   resolveCorrectAnswerText,
 } from "../../../lib/utils";
+import {
+  computeSubmissionTiming,
+  countAttemptedQuestions,
+} from "../../../lib/assessmentMetrics";
 import Button from "../../../components/reUse/Button";
 import LittleHeader from "../../../components/layout/LittleHeader";
 import { useQuiz } from "../../../pagesForTeachers/hooks/useTeacher";
@@ -33,6 +37,13 @@ const QuizTestScreen = () => {
   const [activate, setActivate] = useState<boolean>(false);
   const [timeUp, setTimeUp] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
+  const startedAtRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (start && !startedAtRef.current) {
+      startedAtRef.current = Date.now();
+    }
+  }, [start]);
 
   const courseID = quizData?.subjectID;
 
@@ -99,6 +110,14 @@ const QuizTestScreen = () => {
 
     const markPerQuest = quizData?.quiz?.instruction?.mark;
     const totalquest = questions.length;
+    const questionsAttempted = countAttemptedQuestions(questions, state);
+    const allocatedSeconds = Number.isFinite(timer) && timer > 0 ? Math.round(timer * 3600) : 0;
+    const timing = computeSubmissionTiming({
+      totalDurationSeconds: allocatedSeconds,
+      countdownStorageKey: "countdown",
+      startedAtMs: startedAtRef.current,
+      timeUp,
+    });
 
     timerInSeconds = 0;
     console.log(
@@ -114,6 +133,9 @@ const QuizTestScreen = () => {
       remark,
       totalQuestions: totalquest,
       markPerQuestion: markPerQuest,
+      questionsAttempted,
+      timeTakenSeconds: timing.timeTakenSeconds,
+      totalDurationSeconds: timing.totalDurationSeconds,
       status: quizData.status,
     })
       .then((res) => {

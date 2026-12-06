@@ -11,6 +11,11 @@ import { motion } from "framer-motion";
 import Button from "../../components/reUse/Button";
 import { useQuiz } from "../../hooks/useTeacher";
 import SubjectClassLabel from "../../components/SubjectClassLabel";
+import {
+  formatExactTimeTooltip,
+  formatQuestionsAttempted,
+  formatTimeSubmitted,
+} from "@/lib/assessmentMetrics";
 
 const QuizSetupScreen = () => {
   const { subjectID } = useParams();
@@ -55,55 +60,67 @@ const QuizSetupScreen = () => {
               </p>
             ) : (
               <div className="flex flex-col overflow-auto">
-                <div className="w-[1500px] flex bg-white rounded-lg shadow-md">
-                  <div className=" w-[50px] py-3 px-6 bg-blue-50 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">
+                <div className="w-[1700px] flex bg-white rounded-lg shadow-md">
+                  <div className="w-[60px] shrink-0 py-3 px-6 bg-blue-50 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">
                     S/N
                   </div>
-                  <div className="py-3 w-[300px] border-r px-6 bg-blue-50 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">
+                  <div className="py-3 w-[260px] shrink-0 border-r px-6 bg-blue-50 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">
                     Student Name
                   </div>
-                  <div className="py-3 w-[150px] border-r px-6 bg-blue-50 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">
-                    Student Attempts
+                  <div className="py-3 w-[160px] shrink-0 border-r px-6 bg-blue-50 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">
+                    Questions Attempted
+                  </div>
+                  <div className="py-3 w-[150px] shrink-0 border-r px-6 bg-blue-50 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">
+                    Correct Answers
                   </div>
 
-                  <div className="w-[250px] border-r py-3 px-6 bg-blue-50 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">
+                  <div className="w-[240px] shrink-0 border-r py-3 px-6 bg-blue-50 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">
                     Student Score
                   </div>
 
-                  <div className="py-3 w-[150px] border-r px-6 bg-blue-50 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">
+                  <div className="py-3 w-[130px] shrink-0 border-r px-6 bg-blue-50 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">
                     Student Grade
                   </div>
-                  <div className="py-3 w-[250px] border-r  px-6 bg-blue-50 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">
+                  <div className="py-3 w-[240px] shrink-0 border-r px-6 bg-blue-50 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">
                     Remark
                   </div>
+                  <div className="py-3 w-[160px] shrink-0 border-r px-6 bg-blue-50 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">
+                    Time Submitted
+                  </div>
 
-                  <div className="py-3 px-6 w-[180px] border-r bg-blue-50 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">
+                  <div className="py-3 px-6 w-[160px] shrink-0 border-r bg-blue-50 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">
                     Test Completed
                   </div>
-                  <div className="w-[160px] py-3 px-6 bg-blue-50 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">
+                  <div className="w-[140px] shrink-0 py-3 px-6 bg-blue-50 text-left text-xs font-medium text-blue-700 uppercase tracking-wider">
                     Date
                   </div>
                 </div>
 
-                <div className="w-[1500px]">
+                <div className="w-[1700px]">
                   {students?.map((record: any, i: number) => (
                     <motion.tr
                       key={record._id}
-                      className="w-[2000px] items-center border-b hover:bg-gray-100 transition-colors duration-200 flex "
+                      className="w-[1700px] items-center border-b hover:bg-gray-100 transition-colors duration-200 flex "
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       transition={{ delay: 0.1 }}
                     >
-                      <div className="w-[50px] py-4 px-6 text-sm text-gray-700">
+                      <div className="w-[60px] shrink-0 py-4 px-6 text-sm text-gray-700">
                         {i + 1}
                       </div>
-                      <div className="py-4 w-[300px] border-r px-6 text-sm text-gray-700">
+                      <div className="py-4 w-[260px] shrink-0 border-r px-6 text-sm text-gray-700">
                         {record?.studentName}
                       </div>
-                      <div className="border-r w-[150px] py-4 px-6 text-sm text-gray-700">
+                      <div className="border-r w-[160px] shrink-0 py-4 px-6 text-sm font-medium text-gray-800">
+                        {formatQuestionsAttempted(
+                          record.questionsAttempted,
+                          record.totalQuestions
+                        )}
+                      </div>
+                      <div className="border-r w-[150px] shrink-0 py-4 px-6 text-sm text-gray-700">
                         {record.studentScore}/{record.totalQuestions}
                       </div>
-                      <div className="py-4 border-r w-[250px] px-6 text-sm text-gray-700">
+                      <div className="py-4 border-r w-[240px] shrink-0 px-6 text-sm text-gray-700">
                         <div className="text-blue-700">
                           ({Number(record.markPerQuestion)} Mark Per Question)
                         </div>
@@ -111,26 +128,39 @@ const QuizSetupScreen = () => {
                         {record.totalQuestions * Number(record.markPerQuestion)}
                       </div>
 
-                      <div className="py-3 w-[150px] border-r px-6  text-left  font-medium  uppercase tracking-wider text-[30px]">
+                      <div className="py-3 w-[130px] shrink-0 border-r px-6 text-left font-medium uppercase tracking-wider text-[30px]">
                         {record?.studentGrade}
                       </div>
 
-                      <div className="py-4 px-6 text-sm w-[250px] border-r text-gray-700">
+                      <div className="py-4 px-6 text-sm w-[240px] shrink-0 border-r text-gray-700">
                         {record.remark}
                       </div>
 
-                      <div className=" text-start py-4 w-[180px] border-r px-6 text-sm text-gray-700">
+                      <div
+                        className="py-4 px-6 text-sm w-[160px] shrink-0 border-r font-medium text-gray-800"
+                        title={formatExactTimeTooltip(
+                          record.timeTakenSeconds,
+                          record.totalDurationSeconds
+                        )}
+                      >
+                        {formatTimeSubmitted(
+                          record.timeTakenSeconds,
+                          record.totalDurationSeconds
+                        )}
+                      </div>
+
+                      <div className="text-start py-4 w-[160px] shrink-0 border-r px-6 text-sm text-gray-700">
                         {record.quizDone ? (
-                          <div className="py-4 px-6  text-sm text-green-700">
+                          <div className="py-4 px-2 text-sm text-green-700">
                             Completed
                           </div>
                         ) : (
-                          <div className="py-4 px-6 text-sm text-red-700">
+                          <div className="py-4 px-2 text-sm text-red-700">
                             Not Completed
                           </div>
                         )}
                       </div>
-                      <div className="w-[160px] py-4 px-6 text-sm text-gray-700">
+                      <div className="w-[140px] shrink-0 py-4 px-6 text-sm text-gray-700">
                         {new Date(record.createdAt).toLocaleDateString()}
                       </div>
                     </motion.tr>

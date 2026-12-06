@@ -5,6 +5,10 @@ import {
   resolveCorrectAnswerText,
   stripOptionPrefix,
 } from "../../../lib/utils";
+import {
+  computeSubmissionTiming,
+  countAttemptedQuestions,
+} from "../../../lib/assessmentMetrics";
 import Button from "../../../components/reUse/Button";
 import LittleHeader from "../../../components/layout/LittleHeader";
 import { useExam, useQuiz } from "../../../pagesForTeachers/hooks/useTeacher";
@@ -477,6 +481,13 @@ const ExaminationTestScreen = () => {
   const autoSubmitTriggeredRef = useRef<boolean>(false);
   const [hydratedStorageKey, setHydratedStorageKey] = useState<string | null>(null);
   const [showSubmitConfirmModal, setShowSubmitConfirmModal] = useState(false);
+  const startedAtRef = useRef<number | null>(start ? Date.now() : null);
+
+  useEffect(() => {
+    if (start && !startedAtRef.current) {
+      startedAtRef.current = Date.now();
+    }
+  }, [start]);
 
   const courseID = quizData?.subjectID;
   const countdownKey = `countdown_${examID}_${roundID}_${storageId}`;
@@ -591,6 +602,28 @@ const ExaminationTestScreen = () => {
       const grade = getGrade(percentage);
       const markPerQuest = quizData?.quiz?.instruction?.mark;
       const totalquest = quizData?.quiz?.question?.length;
+      const allocatedSeconds = Math.max(0, Math.round(timer * 3600));
+      const questionsAttempted = countAttemptedQuestions(
+        gradedQuestions,
+        state,
+        answers
+      );
+      const guestDeadlineKey = `countdown_${examID}_${roundID}_${guestSessionId}-deadline`;
+      const timing = computeSubmissionTiming({
+        totalDurationSeconds: allocatedSeconds,
+        deadlineStorageKey: `${countdownKey}-deadline`,
+        startedAtMs: startedAtRef.current,
+        timeUp,
+      });
+      const resolvedTiming =
+        timing.timeTakenSeconds !== undefined
+          ? timing
+          : computeSubmissionTiming({
+              totalDurationSeconds: allocatedSeconds,
+              deadlineStorageKey: guestDeadlineKey,
+              startedAtMs: startedAtRef.current,
+              timeUp,
+            });
 
       timerInSeconds = 0;
 
@@ -604,6 +637,9 @@ const ExaminationTestScreen = () => {
           remark,
           totalQuestions: totalquest,
           markPerQuestion: markPerQuest,
+          questionsAttempted,
+          timeTakenSeconds: resolvedTiming.timeTakenSeconds,
+          totalDurationSeconds: resolvedTiming.totalDurationSeconds,
           status: quizData.status || "examination",
           roundID,
         }

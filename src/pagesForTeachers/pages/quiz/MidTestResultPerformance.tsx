@@ -20,6 +20,11 @@ import { MdArrowBack } from "react-icons/md";
 import { removePerformance } from "@/pages/api/schoolAPIs";
 import { FaSpinner } from "react-icons/fa6";
 import SubjectClassLabel from "../../components/SubjectClassLabel";
+import {
+  formatExactTimeTooltip,
+  formatQuestionsAttempted,
+  formatTimeSubmitted,
+} from "@/lib/assessmentMetrics";
 
 const MidTestResultPerformance = () => {
   const { subjectID, quizID, midQuizID } = useParams();
@@ -89,58 +94,70 @@ const MidTestResultPerformance = () => {
               </p>
             ) : (
               <div className="flex flex-col overflow-auto">
-                <div className="w-[1500px] flex bg-white rounded-lg shadow-md">
-                  <div className=" w-[50px] py-3 px-6 bg-blue-50 text-left text-xs font-medium text-blue-950 !text-[14px] uppercase tracking-wider">
+                <div className="w-[1850px] flex bg-white rounded-lg shadow-md">
+                  <div className="w-[60px] shrink-0 py-3 px-6 bg-blue-50 text-left text-xs font-medium text-blue-950 !text-[14px] uppercase tracking-wider">
                     S/N
                   </div>
-                  <div className="py-3 w-[300px] border-r px-6 bg-blue-50 text-left text-xs font-medium text-blue-950 !text-[14px] uppercase tracking-wider">
+                  <div className="py-3 w-[260px] shrink-0 border-r px-6 bg-blue-50 text-left text-xs font-medium text-blue-950 !text-[14px] uppercase tracking-wider">
                     Student Name
                   </div>
-                  <div className="py-3 w-[150px] border-r px-6 bg-blue-50 text-left text-xs font-medium text-blue-950 !text-[14px] uppercase tracking-wider">
-                    Student Attempts
+                  <div className="py-3 w-[160px] shrink-0 border-r px-6 bg-blue-50 text-left text-xs font-medium text-blue-950 !text-[14px] uppercase tracking-wider">
+                    Questions Attempted
+                  </div>
+                  <div className="py-3 w-[150px] shrink-0 border-r px-6 bg-blue-50 text-left text-xs font-medium text-blue-950 !text-[14px] uppercase tracking-wider">
+                    Correct Answers
                   </div>
 
-                  <div className="w-[250px] border-r py-3 px-6 bg-blue-50 text-left text-xs font-medium text-blue-950 !text-[14px] uppercase tracking-wider">
+                  <div className="w-[240px] shrink-0 border-r py-3 px-6 bg-blue-50 text-left text-xs font-medium text-blue-950 !text-[14px] uppercase tracking-wider">
                     Student Score
                   </div>
 
-                  <div className="py-3 w-[150px] border-r px-6 bg-blue-50 text-left text-xs font-medium text-blue-950 !text-[14px] uppercase tracking-wider">
+                  <div className="py-3 w-[130px] shrink-0 border-r px-6 bg-blue-50 text-left text-xs font-medium text-blue-950 !text-[14px] uppercase tracking-wider">
                     Student Grade
                   </div>
-                  <div className="py-3 w-[250px] border-r  px-6 bg-blue-50 text-left text-xs font-medium text-blue-950 !text-[14px] uppercase tracking-wider">
+                  <div className="py-3 w-[240px] shrink-0 border-r px-6 bg-blue-50 text-left text-xs font-medium text-blue-950 !text-[14px] uppercase tracking-wider">
                     Remark
                   </div>
+                  <div className="py-3 w-[160px] shrink-0 border-r px-6 bg-blue-50 text-left text-xs font-medium text-blue-950 !text-[14px] uppercase tracking-wider">
+                    Time Submitted
+                  </div>
 
-                  <div className="py-3 px-6 w-[180px] border-r bg-blue-50 text-left text-xs font-medium text-blue-950 !text-[14px] uppercase tracking-wider">
+                  <div className="py-3 px-6 w-[160px] shrink-0 border-r bg-blue-50 text-left text-xs font-medium text-blue-950 !text-[14px] uppercase tracking-wider">
                     Test Completed
                   </div>
-                  <div className="w-[160px] py-3 px-6 bg-blue-50 text-left text-xs font-medium text-blue-950 !text-[14px] uppercase tracking-wider">
+                  <div className="w-[140px] shrink-0 py-3 px-6 bg-blue-50 text-left text-xs font-medium text-blue-950 !text-[14px] uppercase tracking-wider">
                     Date
                   </div>
-                  <div className="w-[160px] py-3 px-6 bg-blue-50 text-left text-xs font-medium text-red-500 !text-[16px] uppercase tracking-wider">
+                  <div className="w-[150px] shrink-0 py-3 px-6 bg-blue-50 text-left text-xs font-medium text-red-500 !text-[16px] uppercase tracking-wider">
                     Remove
                   </div>
                 </div>
 
-                <div className="w-[1500px]">
+                <div className="w-[1850px]">
                   {localStudents?.performance?.map((record: any, i: number) => (
                     <motion.tr
                       key={record._id}
-                      className="w-[1525px] items-center border-b hover:bg-gray-100 transition-colors duration-200 flex "
+                      className="w-[1850px] items-center border-b hover:bg-gray-100 transition-colors duration-200 flex "
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       transition={{ delay: 0.1 }}
                     >
-                      <div className="w-[50px] py-4 px-6 text-sm text-gray-700">
+                      <div className="w-[60px] shrink-0 py-4 px-6 text-sm text-gray-700">
                         {i + 1}
                       </div>
-                      <div className="py-4 w-[300px] border-r px-6 text-sm text-gray-700">
+                      <div className="py-4 w-[260px] shrink-0 border-r px-6 text-sm text-gray-700">
                         {record?.studentName}
                       </div>
-                      <div className="border-r w-[150px] py-4 px-6 text-sm text-gray-700">
+                      <div className="border-r w-[160px] shrink-0 py-4 px-6 text-sm font-medium text-gray-800">
+                        {formatQuestionsAttempted(
+                          record.questionsAttempted,
+                          record.totalQuestions
+                        )}
+                      </div>
+                      <div className="border-r w-[150px] shrink-0 py-4 px-6 text-sm text-gray-700">
                         {record.studentScore}/{record.totalQuestions}
                       </div>
-                      <div className="py-4 border-r w-[250px] px-6 text-sm text-gray-700">
+                      <div className="py-4 border-r w-[240px] shrink-0 px-6 text-sm text-gray-700">
                         <div className="text-blue-950">
                           ({Number(record.markPerQuestion)} Mark Per Question)
                         </div>
@@ -148,30 +165,43 @@ const MidTestResultPerformance = () => {
                         {record.totalQuestions * Number(record.markPerQuestion)}
                       </div>
 
-                      <div className="py-3 w-[150px] border-r px-6  text-left  font-medium  uppercase tracking-wider text-[30px]">
+                      <div className="py-3 w-[130px] shrink-0 border-r px-6 text-left font-medium uppercase tracking-wider text-[30px]">
                         {record?.studentGrade}
                       </div>
 
-                      <div className="py-4 px-6 text-sm w-[250px] border-r text-gray-700">
+                      <div className="py-4 px-6 text-sm w-[240px] shrink-0 border-r text-gray-700">
                         {record.remark}
                       </div>
 
-                      <div className=" text-start py-4 w-[180px] border-r px-6 text-sm text-gray-700">
+                      <div
+                        className="py-4 px-6 text-sm w-[160px] shrink-0 border-r font-medium text-gray-800"
+                        title={formatExactTimeTooltip(
+                          record.timeTakenSeconds,
+                          record.totalDurationSeconds
+                        )}
+                      >
+                        {formatTimeSubmitted(
+                          record.timeTakenSeconds,
+                          record.totalDurationSeconds
+                        )}
+                      </div>
+
+                      <div className="text-start py-4 w-[160px] shrink-0 border-r px-6 text-sm text-gray-700">
                         {record.quizDone ? (
-                          <div className="py-4 px-6  text-sm text-green-700">
+                          <div className="py-4 px-2 text-sm text-green-700">
                             Completed
                           </div>
                         ) : (
-                          <div className="py-4 px-6 text-sm text-red-700">
+                          <div className="py-4 px-2 text-sm text-red-700">
                             Not Completed
                           </div>
                         )}
                       </div>
-                      <div className="w-[160px] py-4 px-6 text-sm text-gray-700">
+                      <div className="w-[140px] shrink-0 py-4 px-6 text-sm text-gray-700">
                         {new Date(record.createdAt).toLocaleDateString()}
                       </div>
 
-                      <div className="w-[160px] py-4 px-6 text-sm text-gray-700">
+                      <div className="w-[150px] shrink-0 py-4 px-6 text-sm text-gray-700">
                         <Button
                           className="bg-red-600 px-8 py-2 text-white rounded-mg shadow-md hover:bg-red-500 transition-colors duration-300"
                           name="Remove"

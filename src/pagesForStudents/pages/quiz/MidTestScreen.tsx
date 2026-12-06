@@ -4,6 +4,10 @@ import {
   isQuestionAnswerCorrect,
   resolveCorrectAnswerText,
 } from "../../../lib/utils";
+import {
+  computeSubmissionTiming,
+  countAttemptedQuestions,
+} from "../../../lib/assessmentMetrics";
 import LittleHeader from "../../../components/layout/LittleHeader";
 import { performanceMidTest } from "../../api/studentAPI";
 import { useMidTestStudent, useStudentInfo } from "../../hooks/useStudentHook";
@@ -51,6 +55,9 @@ interface MidTestSubmission {
     remark: string;
     totalQuestions: number;
     markPerQuestion?: string | number;
+    questionsAttempted?: number;
+    timeTakenSeconds?: number;
+    totalDurationSeconds?: number;
     status?: string;
     roundID: string;
   };
@@ -125,6 +132,13 @@ const MidTestScreen = () => {
   const [pendingSubmission, setPendingSubmission] =
     useState<MidTestSubmission | null>(null);
   const submittingRef = useRef(false);
+  const startedAtRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (start && !startedAtRef.current) {
+      startedAtRef.current = Date.now();
+    }
+  }, [start]);
 
   const courseID = activeQuizData?.subjectID;
 
@@ -473,6 +487,17 @@ const MidTestScreen = () => {
         const percentage = Math.ceil(
           (score / (correctAnswers.length || 1)) * 100
         );
+        const questionsAttempted = countAttemptedQuestions(
+          questions,
+          state,
+          answers
+        );
+        const timing = computeSubmissionTiming({
+          totalDurationSeconds: Math.round(timerInSeconds),
+          deadlineStorageKey: `${countdownKey}-deadline`,
+          startedAtMs: startedAtRef.current,
+          timeUp,
+        });
         submission = {
           payload: {
             studentScore: score,
@@ -480,6 +505,9 @@ const MidTestScreen = () => {
             remark: getRemark(percentage),
             totalQuestions: questions.length,
             markPerQuestion: activeQuizData?.quiz?.instruction?.mark,
+            questionsAttempted,
+            timeTakenSeconds: timing.timeTakenSeconds,
+            totalDurationSeconds: timing.totalDurationSeconds,
             status: activeQuizData?.status,
             roundID,
           },
