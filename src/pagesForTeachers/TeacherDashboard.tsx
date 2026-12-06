@@ -21,10 +21,13 @@ import { assignClassMonitor } from "./api/teachersAPI";
 import { useDispatch, useSelector } from "react-redux";
 import { viewMonitor } from "../global/reduxState";
 import { useEffect, useState } from "react";
+import TableLoadingState from "../components/reUse/TableLoadingState";
 
 const TeacherDashboard = () => {
-  const { teacherInfo } = useTeacherInfo();
-  document.title = `${teacherInfo?.staffName}'s Record and Stats`;
+  const { teacherInfo, isLoading: teacherLoading } = useTeacherInfo();
+  document.title = teacherInfo?.staffName
+    ? `${teacherInfo.staffName}'s Record and Stats`
+    : "Teacher Dashboard";
   const dispatch = useDispatch();
   const monitorII = useSelector((state: any) => state.monitorView);
 
@@ -64,6 +67,10 @@ const TeacherDashboard = () => {
   const monitor = classStudents?.students?.find((el: any) => {
     return el?.monitor === true;
   });
+
+  if (teacherLoading && !teacherInfo) {
+    return <TableLoadingState message="Loading teacher dashboard..." />;
+  }
 
   return (
     <div className="text-blue-950 flex flex-col h-full">

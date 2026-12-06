@@ -19,6 +19,7 @@ import toast, { Toaster } from "react-hot-toast";
 import { useReadOneClassInfo } from "../../../pagesForStudents/hooks/useStudentHook";
 import _ from "lodash";
 import { Link } from "react-router-dom";
+import TableLoadingState from "../../../components/reUse/TableLoadingState";
 
 interface iProps {
   props?: any;
@@ -342,8 +343,10 @@ const WeekReport = () => {
     teacherInfo?.classesAssigned[0]?.classID
   );
 
-  const { oneClass } = useReadOneClassInfo(state);
-  const { classStudents } = useClassStudent(oneClass?._id!);
+  const { oneClass, isLoading: classLoading } = useReadOneClassInfo(state);
+  const { classStudents, isLoading: studentsLoading } = useClassStudent(
+    oneClass?._id!
+  );
 
   const allStudents = classStudents?.students;
   const sortedStudents = allStudents?.sort((a: any, b: any) =>
@@ -407,7 +410,13 @@ const WeekReport = () => {
         </div>
 
         <div className=" w-[2900px] overflow-hidden">
-          {sortedStudents?.length > 0 ? (
+          {state &&
+          (classLoading ||
+            studentsLoading ||
+            !oneClass ||
+            classStudents === undefined) ? (
+            <TableLoadingState message="Loading students..." />
+          ) : sortedStudents?.length > 0 ? (
             <div>
               {sortedStudents?.map((props: any, i: number) => (
                 <div key={props}>

@@ -1,59 +1,123 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import LittleHeader from "../../components/layout/LittleHeader";
-import {
-  useExamSubjectPerfomance,
-  useOneExamSubjectStudentPerfomance,
-  useOneSubjectStudentPerfomance,
-  useSubjectStudentPerfomance,
-} from "../../hooks/useQuizHook";
+import { useExamSubjectPerfomance } from "../../hooks/useQuizHook";
 import toast, { Toaster } from "react-hot-toast";
 import { motion } from "framer-motion";
 import Button from "../../components/reUse/Button";
-import { useExam, useQuiz } from "../../hooks/useTeacher";
+import { useExam, useSujectInfo } from "../../hooks/useTeacher";
+import { useReadOneClassInfo } from "@/pagesForStudents/hooks/useStudentHook";
 import { MdArrowBack } from "react-icons/md";
 import { FaSpinner } from "react-icons/fa6";
-import { removePerformance } from "@/pages/api/schoolAPIs";
+import {
+  removeAllPerformance,
+  removePerformance,
+  removeSelectedPerformance,
+} from "@/pages/api/schoolAPIs";
 import SubjectClassLabel from "../../components/SubjectClassLabel";
 import {
   formatExactTimeTooltip,
   formatQuestionsAttempted,
   formatTimeSubmitted,
 } from "@/lib/assessmentMetrics";
+import {
+  buildPerformancePdfOptions,
+  buildResultBaseFilename,
+  printPerformanceContainer,
+} from "@/lib/performanceExport";
+import {
+  ConfirmBulkPerformanceDeleteModal,
+  PerformanceResultToolbar,
+} from "@/components/reUse/PerformanceResultToolbar";
+import TableLoadingState from "@/components/reUse/TableLoadingState";
+import { usePDF } from "react-to-pdf";
+import moment from "moment";
 
 const ExamResultSetupScreen = () => {
   const { subjectID, quizID } = useParams();
-
-  // const { oneStudentPerformance } = useOneExamSubjectStudentPerfomance(
-  //   subjectID,
-  //   quizID
-  // );
 
   const {
     examPerformance,
     isLoading: isPerfLoading,
     mutate,
   } = useExamSubjectPerfomance(quizID!);
+  const { subjectInfo } = useSujectInfo(subjectID!);
   const navigate = useNavigate();
 
   const [loading, setLoading] = useState<boolean>(false);
+  const [loadingII, setLoadingII] = useState<boolean>(false);
   const { examData: quizData } = useExam(quizID);
-  const students = examPerformance;
 
-   const [recordToDelete, setRecordToDelete] = useState<string>("");
-   const [showDeleteModal, setShowDeleteModal] = useState<boolean>(false);
+  const [recordToDelete, setRecordToDelete] = useState<string>("");
+  const [showDeleteModal, setShowDeleteModal] = useState<boolean>(false);
+  const [showDeleteAllModal, setShowDeleteAllModal] = useState<boolean>(false);
+  const [deleteAllProcessing, setDeleteAllProcessing] = useState<boolean>(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [showDeleteSelectedModal, setShowDeleteSelectedModal] =
+    useState<boolean>(false);
+  const [deleteSelectedProcessing, setDeleteSelectedProcessing] =
+    useState<boolean>(false);
+  const [searchTerm, setSearchTerm] = useState<string>("");
 
-     
-     const [localStudents, setLocalStudents] = useState<any>(examPerformance);
-     useEffect(() => {
-       setLocalStudents(examPerformance);
-     }, [examPerformance]);
-   
+  const [localStudents, setLocalStudents] = useState<any>(examPerformance);
+  useEffect(() => {
+    setLocalStudents(examPerformance);
+  }, [examPerformance]);
+
+  const filteredStudents =
+    localStudents?.performance?.filter((record: any) =>
+      record?.studentName?.toLowerCase().includes(searchTerm.toLowerCase())
+    ) || [];
+
+  const resolvedClassID =
+    subjectInfo?.subjectClassID ||
+    subjectInfo?.subjectClassIDs ||
+    subjectInfo?.classID ||
+    (typeof subjectInfo?.class === "string"
+      ? subjectInfo.class
+      : subjectInfo?.class?._id) ||
+    subjectInfo?.classDetails?._id ||
+    "";
+  const { oneClass } = useReadOneClassInfo(resolvedClassID);
+  const resolvedClassName =
+    oneClass?.className ||
+    subjectInfo?.className ||
+    subjectInfo?.designated ||
+    "";
+  const resolvedSubjectTitle =
+    subjectInfo?.subjectTitle || quizData?.subjectTitle || "Subject";
+
+  const dateNumber = moment().format("YYYY-MM-DD");
+  const baseFilename = buildResultBaseFilename(
+    resolvedClassName,
+    resolvedSubjectTitle,
+    dateNumber
+  );
+  const pdfFilename = `${baseFilename || `exam_results_${dateNumber}`}.pdf`;
+
+  const { toPDF, targetRef } = usePDF(buildPerformancePdfOptions(pdfFilename));
+
+  const handleDownloadPdf = async () => {
+    try {
+      setLoadingII(true);
+      await toPDF();
+      toast.success("PDF downloaded successfully!");
+    } catch (err) {
+      console.error("PDF generation error:", err);
+      toast.error("Failed to generate PDF. Please try again.");
+    } finally {
+      setLoadingII(false);
+    }
+  };
+
+  const handlePrint = () => {
+    printPerformanceContainer(targetRef.current, baseFilename, 1880);
+  };
 
   return (
-    <div className="min-h-screen bg-gray-100">
+    <div className="min-h-screen bg-gray-100 print:bg-white">
       <Toaster position="top-center" reverseOrder={true} />
-      <div className="ml-5 pt-2">
+      <div className="ml-5 pt-2 print:hidden">
         <LittleHeader
           name={` Students ${(quizData?.status || "examination")
             .charAt(0)
@@ -65,9 +129,7 @@ const ExamResultSetupScreen = () => {
 
       <div className="container mx-auto px-4 py-8">
         {isPerfLoading && !localStudents?.performance ? (
-          <div className="flex justify-center items-center h-64">
-            <div className="loader ease-linear rounded-full border-8 border-t-8 border-gray-200 h-16 w-16"></div>
-          </div>
+          <TableLoadingState message="Loading examination results..." />
         ) : (
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -80,130 +142,281 @@ const ExamResultSetupScreen = () => {
                 No Test Results Submitted.
               </p>
             ) : (
-              <div className="flex flex-col overflow-auto">
-                <div className="w-[1850px] flex bg-white rounded-lg shadow-md">
-                  <div className="w-[60px] shrink-0 py-3 px-6 bg-blue-50 text-left text-xs font-medium text-blue-950 !text-[14px] uppercase tracking-wider">
-                    S/N
+              <div className="flex flex-col overflow-auto print:overflow-visible">
+                <PerformanceResultToolbar
+                  searchTerm={searchTerm}
+                  onSearchChange={setSearchTerm}
+                  filteredCount={filteredStudents.length}
+                  totalCount={localStudents?.performance?.length || 0}
+                  selectedCount={selectedIds.length}
+                  pdfLoading={loadingII}
+                  onDownloadPdf={handleDownloadPdf}
+                  onPrint={handlePrint}
+                  onRemoveAll={() => setShowDeleteAllModal(true)}
+                  onDeleteSelected={() => setShowDeleteSelectedModal(true)}
+                />
+
+                <hr className="print:hidden mb-4" />
+                <div ref={targetRef} className="bg-white pt-6 px-4 w-[1880px]">
+                  <div className="mb-6 w-[1880px]">
+                    <h2 className="text-2xl font-bold text-blue-950 uppercase">
+                      {resolvedClassName ? `${resolvedClassName} - ` : ""}
+                      {resolvedSubjectTitle} - Examination Results
+                    </h2>
                   </div>
-                  <div className="py-3 w-[260px] shrink-0 border-r px-6 bg-blue-50 text-left text-xs font-medium text-blue-950 !text-[14px] uppercase tracking-wider">
-                    Student Name
-                  </div>
-                  <div className="py-3 w-[160px] shrink-0 border-r px-6 bg-blue-50 text-left text-xs font-medium text-blue-950 !text-[14px] uppercase tracking-wider">
-                    Questions Attempted
-                  </div>
-                  <div className="py-3 w-[150px] shrink-0 border-r px-6 bg-blue-50 text-left text-xs font-medium text-blue-950 !text-[14px] uppercase tracking-wider">
-                    Correct Answers
+                  <div className="w-[1880px] flex bg-white rounded-lg shadow-md mt-4">
+                    <div className="w-[85px] shrink-0 py-3 px-4 bg-blue-50 text-left text-xs font-medium text-blue-950 uppercase tracking-wider flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4"
+                        checked={
+                          localStudents?.performance?.length > 0 &&
+                          selectedIds.length ===
+                            localStudents?.performance?.length
+                        }
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            const ids = (localStudents?.performance || []).map(
+                              (r: any) => String(r.student || r._id)
+                            );
+                            setSelectedIds(ids);
+                          } else {
+                            setSelectedIds([]);
+                          }
+                        }}
+                      />
+                      <div>S/N</div>
+                    </div>
+                    <div className="py-3 w-[260px] shrink-0 border-r px-6 bg-blue-50 text-left text-xs font-medium text-blue-950 uppercase tracking-wider">
+                      Student Name
+                    </div>
+                    <div className="py-3 w-[160px] shrink-0 border-r px-6 bg-blue-50 text-left text-xs font-medium text-blue-950 uppercase tracking-wider">
+                      Questions Attempted
+                    </div>
+                    <div className="py-3 w-[150px] shrink-0 border-r px-6 bg-blue-50 text-left text-xs font-medium text-blue-950 uppercase tracking-wider">
+                      Correct Answers
+                    </div>
+
+                    <div className="w-[240px] shrink-0 border-r py-3 px-6 bg-blue-50 text-left text-xs font-medium text-blue-950 uppercase tracking-wider">
+                      Student Score
+                    </div>
+
+                    <div className="py-3 w-[130px] shrink-0 border-r px-6 bg-blue-50 text-left text-xs font-medium text-blue-950 uppercase tracking-wider">
+                      Student Grade
+                    </div>
+                    <div className="py-3 w-[240px] shrink-0 border-r px-6 bg-blue-50 text-left text-xs font-medium text-blue-950 uppercase tracking-wider">
+                      Remark
+                    </div>
+                    <div className="py-3 w-[160px] shrink-0 border-r px-6 bg-blue-50 text-left text-xs font-medium text-blue-950 uppercase tracking-wider">
+                      Time Submitted
+                    </div>
+
+                    <div className="py-3 px-6 w-[160px] shrink-0 border-r bg-blue-50 text-left text-xs font-medium text-blue-950 uppercase tracking-wider">
+                      Test Completed
+                    </div>
+                    <div className="w-[140px] shrink-0 py-3 px-6 bg-blue-50 text-left text-xs font-medium text-blue-950 uppercase tracking-wider">
+                      Date
+                    </div>
+                    <div className="w-[155px] shrink-0 py-3 px-6 bg-blue-50 text-left text-xs font-medium text-red-500 uppercase tracking-wider">
+                      Remove
+                    </div>
                   </div>
 
-                  <div className="w-[240px] shrink-0 border-r py-3 px-6 bg-blue-50 text-left text-xs font-medium text-blue-950 !text-[14px] uppercase tracking-wider">
-                    Student Score
-                  </div>
-
-                  <div className="py-3 w-[130px] shrink-0 border-r px-6 bg-blue-50 text-left text-xs font-medium text-blue-950 !text-[14px] uppercase tracking-wider">
-                    Student Grade
-                  </div>
-                  <div className="py-3 w-[240px] shrink-0 border-r px-6 bg-blue-50 text-left text-xs font-medium text-blue-950 !text-[14px] uppercase tracking-wider">
-                    Remark
-                  </div>
-                  <div className="py-3 w-[160px] shrink-0 border-r px-6 bg-blue-50 text-left text-xs font-medium text-blue-950 !text-[14px] uppercase tracking-wider">
-                    Time Submitted
-                  </div>
-
-                  <div className="py-3 px-6 w-[160px] shrink-0 border-r bg-blue-50 text-left text-xs font-medium text-blue-950 !text-[14px] uppercase tracking-wider">
-                    Test Completed
-                  </div>
-                  <div className="w-[140px] shrink-0 py-3 px-6 bg-blue-50 text-left text-xs font-medium text-blue-950 !text-[14px] uppercase tracking-wider">
-                    Date
-                  </div>
-                  <div className="w-[150px] shrink-0 !text-[14px] py-3 px-6 bg-blue-50 text-left text-xs font-medium text-red-500 uppercase tracking-wider">
-                    Remove
-                  </div>
-                </div>
-
-                <div className="w-[1850px]">
-                  {students?.performance?.map((record: any, i: number) => (
-                    <motion.tr
-                      key={record._id}
-                      className="w-[1850px] items-center border-b hover:bg-gray-100 transition-colors duration-200 flex "
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      transition={{ delay: 0.1 }}
-                    >
-                      <div className="w-[60px] shrink-0 py-4 px-6 text-sm text-gray-700">
-                        {i + 1}
+                  <div className="w-[1880px]">
+                    {filteredStudents.length === 0 ? (
+                      <div className="text-center py-8 text-gray-500">
+                        {searchTerm
+                          ? "No students found matching your search."
+                          : "No students available."}
                       </div>
-                      <div className="py-4 w-[260px] shrink-0 border-r px-6 text-sm text-gray-700">
-                        {record?.studentName}
-                      </div>
-                      <div className="border-r w-[160px] shrink-0 py-4 px-6 text-sm font-medium text-gray-800">
-                        {formatQuestionsAttempted(
-                          record.questionsAttempted,
-                          record.totalQuestions
-                        )}
-                      </div>
-                      <div className="border-r w-[150px] shrink-0 py-4 px-6 text-sm text-gray-700">
-                        {record.studentScore}/{record.totalQuestions}
-                      </div>
-                      <div className="py-4 border-r w-[240px] shrink-0 px-6 text-sm text-gray-700">
-                        <div className="text-blue-700">
-                          ({Number(record.markPerQuestion)} Mark Per Question)
-                        </div>
-                        {record.studentScore * Number(record.markPerQuestion)}/
-                        {record.totalQuestions * Number(record.markPerQuestion)}
-                      </div>
-
-                      <div className="py-3 w-[130px] shrink-0 border-r px-6 text-left font-medium uppercase tracking-wider text-[30px]">
-                        {record?.studentGrade}
-                      </div>
-
-                      <div className="py-4 px-6 text-sm w-[240px] shrink-0 border-r text-gray-700">
-                        {record.remark}
-                      </div>
-
-                      <div
-                        className="py-4 px-6 text-sm w-[160px] shrink-0 border-r font-medium text-gray-800"
-                        title={formatExactTimeTooltip(
-                          record.timeTakenSeconds,
-                          record.totalDurationSeconds
-                        )}
-                      >
-                        {formatTimeSubmitted(
-                          record.timeTakenSeconds,
-                          record.totalDurationSeconds
-                        )}
-                      </div>
-
-                      <div className="text-start py-4 w-[160px] shrink-0 border-r px-6 text-sm text-gray-700">
-                        {record.quizDone ? (
-                          <div className="py-4 px-2 text-sm text-green-700">
-                            Completed
+                    ) : (
+                      filteredStudents.map((record: any, i: number) => (
+                        <motion.div
+                          key={record._id}
+                          className="w-[1880px] items-center border-b hover:bg-gray-100 transition-colors duration-200 flex "
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          transition={{ delay: 0.1 }}
+                        >
+                          <div className="w-[85px] shrink-0 py-4 px-4 text-sm text-gray-700 flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              className="h-4 w-4"
+                              checked={selectedIds.includes(
+                                String(record.student || record._id)
+                              )}
+                              onChange={() => {
+                                const id = String(record.student || record._id);
+                                setSelectedIds((prev) => {
+                                  if (prev.includes(id))
+                                    return prev.filter((p) => p !== id);
+                                  return [...prev, id];
+                                });
+                              }}
+                            />
+                            <div>{i + 1}</div>
                           </div>
-                        ) : (
-                          <div className="py-4 px-2 text-sm text-red-700">
-                            Not Completed
+                          <div className="py-4 w-[260px] shrink-0 border-r px-6 text-sm text-gray-700">
+                            {record?.studentName}
                           </div>
-                        )}
-                      </div>
-                      <div className="w-[140px] shrink-0 py-4 px-6 text-sm text-gray-700">
-                        {new Date(record.createdAt).toLocaleDateString()}
-                      </div>
-                      <div className="w-[150px] shrink-0 py-4 px-6 text-sm text-gray-700">
-                        <Button
-                          className="bg-red-600 px-8 py-2 text-white rounded-mg shadow-md hover:bg-red-500 transition-colors duration-300"
-                          name="Remove"
-                          onClick={() => {
-                            setRecordToDelete(record._id);
-                            setShowDeleteModal(true);
-                          }}
-                        />
-                      </div>
-                    </motion.tr>
-                  ))}
+                          <div className="border-r w-[160px] shrink-0 py-4 px-6 text-sm font-medium text-gray-800">
+                            {formatQuestionsAttempted(
+                              record.questionsAttempted,
+                              record.totalQuestions
+                            )}
+                          </div>
+                          <div className="border-r w-[150px] shrink-0 py-4 px-6 text-sm text-gray-700">
+                            {record.studentScore}/{record.totalQuestions}
+                          </div>
+                          <div className="py-4 border-r w-[240px] shrink-0 px-6 text-sm text-gray-700">
+                            <div className="text-blue-700">
+                              ({Number(record.markPerQuestion)} Mark Per
+                              Question)
+                            </div>
+                            {record.studentScore *
+                              Number(record.markPerQuestion)}
+                            /
+                            {record.totalQuestions *
+                              Number(record.markPerQuestion)}
+                          </div>
+
+                          <div className="py-3 w-[130px] shrink-0 border-r px-6 text-left font-medium uppercase tracking-wider text-[30px]">
+                            {record?.studentGrade}
+                          </div>
+
+                          <div className="py-4 px-6 text-sm w-[240px] shrink-0 border-r text-gray-700">
+                            {record.remark}
+                          </div>
+
+                          <div
+                            className="py-4 px-6 text-sm w-[160px] shrink-0 border-r font-medium text-gray-800"
+                            title={formatExactTimeTooltip(
+                              record.timeTakenSeconds,
+                              record.totalDurationSeconds
+                            )}
+                          >
+                            {formatTimeSubmitted(
+                              record.timeTakenSeconds,
+                              record.totalDurationSeconds
+                            )}
+                          </div>
+
+                          <div className="text-start py-4 w-[160px] shrink-0 border-r px-6 text-sm text-gray-700">
+                            {record.quizDone ? (
+                              <div className="py-4 px-2 text-sm text-green-700">
+                                Completed
+                              </div>
+                            ) : (
+                              <div className="py-4 px-2 text-sm text-red-700">
+                                Not Completed
+                              </div>
+                            )}
+                          </div>
+                          <div className="w-[140px] shrink-0 py-4 px-6 text-sm text-gray-700">
+                            {new Date(record.createdAt).toLocaleDateString()}
+                          </div>
+                          <div className="w-[155px] shrink-0 py-4 px-6 text-sm text-gray-700">
+                            <Button
+                              className="bg-red-600 px-8 py-2 text-white rounded-mg shadow-md hover:bg-red-500 transition-colors duration-300"
+                              name="Remove"
+                              onClick={() => {
+                                setRecordToDelete(record._id);
+                                setShowDeleteModal(true);
+                              }}
+                            />
+                          </div>
+                        </motion.div>
+                      ))
+                    )}
+                  </div>
                 </div>
               </div>
             )}
           </motion.div>
         )}
+
+        <ConfirmBulkPerformanceDeleteModal
+          isOpen={showDeleteSelectedModal}
+          title="Confirm Remove Selected Records"
+          description="Are you sure you want to remove the selected performance records for this exam? This action cannot be undone."
+          confirmLabel="Remove Selected"
+          processing={deleteSelectedProcessing}
+          disabled={selectedIds.length === 0}
+          onCancel={() => setShowDeleteSelectedModal(false)}
+          onConfirm={() => {
+            setDeleteSelectedProcessing(true);
+            removeSelectedPerformance(quizID!, selectedIds)
+              .then((res) => {
+                if (res.status === 200 || res.status === 201) {
+                  toast.success("Selected performance records removed");
+                  setLocalStudents((prev: any) => {
+                    if (!prev) return prev;
+                    return {
+                      ...prev,
+                      performance: prev.performance.filter(
+                        (r: any) =>
+                          !selectedIds.includes(String(r.student || r._id))
+                      ),
+                    };
+                  });
+                  setSelectedIds([]);
+                  if (mutate) mutate();
+                } else {
+                  toast.error(
+                    "Failed to remove selected records, please try again"
+                  );
+                }
+              })
+              .catch((err) => {
+                console.error(err);
+                toast.error(
+                  "Something went wrong while removing selected records"
+                );
+              })
+              .finally(() => {
+                setDeleteSelectedProcessing(false);
+                setShowDeleteSelectedModal(false);
+              });
+          }}
+        />
+
+        <ConfirmBulkPerformanceDeleteModal
+          isOpen={showDeleteAllModal}
+          title="Confirm Remove All Records"
+          description="Are you sure you want to remove ALL performance records for this exam? This action cannot be undone."
+          confirmLabel="Remove All Records"
+          processing={deleteAllProcessing}
+          onCancel={() => setShowDeleteAllModal(false)}
+          onConfirm={() => {
+            setDeleteAllProcessing(true);
+            removeAllPerformance(quizID!)
+              .then((res) => {
+                if (res.status === 200 || res.status === 201) {
+                  toast.success("All performance records removed");
+                  setLocalStudents((prev: any) => ({
+                    ...prev,
+                    performance: [],
+                  }));
+                  setSelectedIds([]);
+                  if (mutate) mutate();
+                } else {
+                  toast.error(
+                    "Failed to remove all records, please try again"
+                  );
+                }
+              })
+              .catch((err) => {
+                console.error(err);
+                toast.error(
+                  "Something went wrong while removing all records"
+                );
+              })
+              .finally(() => {
+                setDeleteAllProcessing(false);
+                setShowDeleteAllModal(false);
+              });
+          }}
+        />
 
         {/* Confirmation Modal */}
         {showDeleteModal && (
@@ -283,7 +496,7 @@ const ExamResultSetupScreen = () => {
           </div>
         )}
 
-        <div className="mt-8 flex justify-center">
+        <div className="mt-8 flex justify-center print:hidden">
           <Button
             className="bg-blue-950 px-6 py-3 text-white rounded-lg shadow-md hover:bg-blue-800 transition-colors duration-300 !text-[16px]"
             name="Go Back"

@@ -396,8 +396,8 @@ export const useLessonNote = (schoolID: string, staffID: string) => {
     };
   }, []);
 
-  const { data: lessonNote, mutate } = useSWR(
-    x,
+  const { data: lessonNote, isLoading, mutate } = useSWR(
+    schoolID && staffID ? x : null,
     () => {
       return lessonNotes(schoolID, staffID).then((res: any) => {
         return res.data;
@@ -415,7 +415,7 @@ export const useLessonNote = (schoolID: string, staffID: string) => {
     mutate(newData, false);
   };
 
-  return { lessonNote, mutate: handleUpdate };
+  return { lessonNote, isLoading, mutate: handleUpdate };
 };
 
 export const useClassLessonNote = (classID: string) => {

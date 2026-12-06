@@ -16,12 +16,13 @@ import { LuSend } from "react-icons/lu";
 import { useSchoolSessionData } from "../../../pages/hook/useSchoolAuth";
 import { readSchool } from "../../../pages/api/schoolAPIs";
 import Input from "../../components/reUse/Input";
+import TableLoadingState from "../../../components/reUse/TableLoadingState";
 
 const LessonNote = () => {
   document.title = "Teacher's Lesson Notes";
 
-  const { teacherInfo } = useTeacherInfo();
-  const { lessonNote } = useLessonNote(
+  const { teacherInfo, isLoading: teacherLoading } = useTeacherInfo();
+  const { lessonNote, isLoading: lessonLoading } = useLessonNote(
     teacherInfo?.schoolIDs,
     teacherInfo?._id
   );
@@ -94,7 +95,12 @@ const LessonNote = () => {
 
             <div className="">
               <div className="">
-                {filteredNotes?.length > 0 ? (
+                {teacherLoading ||
+                lessonLoading ||
+                !teacherInfo ||
+                lessonNote === undefined ? (
+                  <TableLoadingState message="Loading lesson notes..." />
+                ) : filteredNotes?.length > 0 ? (
                   <div className="mt-5 grid grid-cols-1 md:grid-cols-1 lg:grid-cols-2 gap-3 sm:grid-cols-1 freshh">
                     {filteredNotes?.map((props: any, i: number) => (
                       <div

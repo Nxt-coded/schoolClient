@@ -16,6 +16,7 @@ import {
 } from "../../../pages/hook/useSchoolAuth";
 import pix from "../../../assets/pix.jpg";
 import { matchesCurrentAssessmentPeriod } from "../../../lib/assessmentPeriod";
+import TableLoadingState from "../../../components/reUse/TableLoadingState";
 
 document.title = "View teacher subjects";
 
@@ -221,9 +222,11 @@ const AssignedClassSubjects: FC<AssignedClassSubjectsProps> = ({
 
   if (!readSubject) {
     return (
-      <p className="rounded-xl border bg-white p-4 text-sm text-slate-500">
-        Loading {classroom.className || "classroom"} subjects…
-      </p>
+      <div className="rounded-xl border bg-white p-4">
+        <TableLoadingState
+          message={`Loading ${classroom.className || "classroom"} subjects...`}
+        />
+      </div>
     );
   }
 
@@ -298,9 +301,11 @@ const TeacherSubject: FC = () => {
         </p>
       ) : null}
 
-      <section className="mt-5 grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
-        {teacherSubjectsLoaded &&
-          schoolClassrooms
+      {!teacherSubjectsLoaded ? (
+        <TableLoadingState message="Loading assigned subjects..." />
+      ) : (
+        <section className="mt-5 grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
+          {schoolClassrooms
             .filter((classroom) => classroom._id || classroom.classID)
             .map((classroom) => (
               <AssignedClassSubjects
@@ -311,7 +316,8 @@ const TeacherSubject: FC = () => {
                 session={currentSession}
               />
             ))}
-      </section>
+        </section>
+      )}
 
       {teacherSubjectsLoaded &&
         schoolClassrooms.length > 0 &&

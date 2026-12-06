@@ -30,6 +30,7 @@ import {
 import { ConfirmBulkSaveModal } from "@/components/modals/ConfirmBulkSaveModal";
 import { ConfirmDeleteModal } from "@/components/modals/ConfirmDeleteModal";
 import { Save } from "lucide-react";
+import TableLoadingState from "../../../components/reUse/TableLoadingState";
 import {
   calculateWassceGrade,
   computeCbtExamScore,
@@ -526,8 +527,11 @@ const SubjectGradeCard = () => {
   });
 
   const resolvedClassID = mainClass?._id || targetClassID;
-  const { oneClass } = useReadOneClassInfo(resolvedClassID);
-  const { classStudents } = useClassStudent(oneClass?._id || resolvedClassID);
+  const { oneClass, isLoading: classLoading } =
+    useReadOneClassInfo(resolvedClassID);
+  const { classStudents, isLoading: studentsLoading } = useClassStudent(
+    oneClass?._id || resolvedClassID
+  );
 
   // Sort students by last name
   const sortedStudents =
@@ -636,7 +640,9 @@ const SubjectGradeCard = () => {
 
         {/* Table Body */}
         <div className="w-[1180px] overflow-hidden">
-          {sortedStudents.length > 0 ? (
+          {classLoading || studentsLoading || classStudents === undefined ? (
+            <TableLoadingState message="Loading class students..." />
+          ) : sortedStudents.length > 0 ? (
             sortedStudents.map((student: any, index: number) => (
               <MainStudentRow 
                 key={student._id} 

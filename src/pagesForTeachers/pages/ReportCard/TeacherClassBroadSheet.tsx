@@ -21,6 +21,7 @@ import {
   useTeacherInfo,
 } from "../../../pagesForTeachers/hooks/useTeacher";
 import { checkPromotionStatus } from "../../../utils/promotionUtils";
+import TableLoadingState from "../../../components/reUse/TableLoadingState";
 
 // Types
 interface Student {
@@ -266,8 +267,10 @@ const BroadSheetReportCardApproved: FC = () => {
   const navigate = useNavigate();
   const { classID } = useParams<{ classID: string }>();
 
-  const { oneClass } = useReadOneClassInfo(classID);
-  const { classStudents } = useClassStudent(oneClass?._id);
+  const { oneClass, isLoading: classLoading } = useReadOneClassInfo(classID);
+  const { classStudents, isLoading: studentsLoading } = useClassStudent(
+    oneClass?._id
+  );
   const { subjectData } = useClassSubject(oneClass?._id);
 
   const { teacherInfo } = useTeacherInfo();
@@ -483,7 +486,12 @@ const BroadSheetReportCardApproved: FC = () => {
 
         {/* Student Rows */}
         <div className="overflow-hidden min-w-fit">
-          {sortedStudents.length > 0 ? (
+          {classLoading ||
+          studentsLoading ||
+          !oneClass ||
+          classStudents === undefined ? (
+            <TableLoadingState message="Loading class broad sheet..." />
+          ) : sortedStudents.length > 0 ? (
             sortedStudents.map((student: Student, index: number) => (
               <StudentRow
                 key={student._id}

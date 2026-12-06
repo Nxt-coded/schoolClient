@@ -16,6 +16,7 @@ import { MdClose, MdCloseFullscreen } from "react-icons/md";
 import { udatedStudentBulkInfo } from "../../api/teachersAPI";
 import { mutate } from "swr";
 import toast, { Toaster } from "react-hot-toast";
+import TableLoadingState from "../../../components/reUse/TableLoadingState";
 
 interface iProps {
   props?: any;
@@ -83,7 +84,7 @@ const AttendanceRatio: FC<iProps> = ({ props }) => {
 };
 
 const ReadingClassStudents: FC<iProps> = ({ props }) => {
-  const { classStudents } = useClassStudent(props);
+  const { classStudents, isLoading: studentsLoading } = useClassStudent(props);
   let el = props;
   const allStudents = classStudents?.students;
   const sortedStudents = allStudents?.sort((a, b) =>
@@ -142,7 +143,9 @@ const ReadingClassStudents: FC<iProps> = ({ props }) => {
           </div>
 
           <div>
-            {sortedStudents?.length > 0 ? (
+            {!props || studentsLoading || classStudents === undefined ? (
+              <TableLoadingState message="Loading students..." />
+            ) : sortedStudents?.length > 0 ? (
               <div className="relative w-[1920px] overflow-hidden">
                 {sortedStudents?.map((props: any, i: number) => (
                   <div>
@@ -278,7 +281,7 @@ const ReadingClassStudents: FC<iProps> = ({ props }) => {
                 <div className="flex flex-col items-center justify-center px-4 py-1 mt-3">
                   <FaCheckDouble size={13} />
                   <p className="mt-3 text-[12px] font-medium">
-                    No Subject added yet
+                    No student added yet
                   </p>
                 </div>
               </div>

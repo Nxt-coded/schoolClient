@@ -20,6 +20,7 @@ import Button from "@/components/reUse/Button";
 import { FaSpinner } from "react-icons/fa6";
 import { clockIn, clockOut, findStudentWidthID } from "@/pagesForStudents/api/studentAPI";
 import { clockWithOfflineFallback } from "@/hooks/useOfflineClock";
+import TableLoadingState from "../../../components/reUse/TableLoadingState";
 
 interface iProps {
   props?: string;
@@ -121,11 +122,13 @@ const AttendanceScreen = () => {
     teacherInfo?.classesAssigned[0]?.classID
   );
 
-  const { oneClass } = useReadOneClassInfo(state);
+  const { oneClass, isLoading: classLoading } = useReadOneClassInfo(state);
 
   // const { oneClass } = useReadOneClassInfo(teacherInfo?.presentClassID);
 
-  const { classStudents } = useClassStudent(oneClass?._id);
+  const { classStudents, isLoading: studentsLoading } = useClassStudent(
+    oneClass?._id
+  );
   const allStudents = classStudents?.students;
   const sortedStudents = allStudents?.sort((a, b) =>
     a.studentFirstName?.localeCompare(b.studentFirstName)
@@ -185,7 +188,13 @@ const AttendanceScreen = () => {
         </div>
 
         <div className=" w-[1220px] overflow-hidden">
-          {sortedStudents?.length > 0 ? (
+          {state &&
+          (classLoading ||
+            studentsLoading ||
+            !oneClass ||
+            classStudents === undefined) ? (
+            <TableLoadingState message="Loading class attendance..." />
+          ) : sortedStudents?.length > 0 ? (
             <div>
               {sortedStudents?.map((props: any, i: number) => (
                 <div>

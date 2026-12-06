@@ -23,6 +23,7 @@ import { usePDF } from "react-to-pdf";
 import moment from "moment";
 import GenerateAllResult from "../CardTemplate/GenerateAllStudentResult";
 import { matchesCurrentAssessmentPeriod } from "../../../lib/assessmentPeriod";
+import TableLoadingState from "../../../components/reUse/TableLoadingState";
 
 interface iProps {
   props?: string;
@@ -182,10 +183,16 @@ const ClassSubjectScreen: FC<iProps & { classInfo?: any }> = ({
   classInfo,
 }) => {
   const { teacherInfo } = useTeacherInfo();
-  const { readSubject } = useClassSubjects(props || "");
+  const { readSubject, isLoading: subjectsLoading } = useClassSubjects(
+    props || ""
+  );
   const { schoolAnnouncement } = useSchoolAnnouncement(teacherInfo?.schoolIDs);
   const currentTerm = classInfo?.presentTerm || schoolAnnouncement?.presentTerm;
   const currentSession = schoolAnnouncement?.presentSession;
+
+  if (!props || subjectsLoading || readSubject === undefined) {
+    return <TableLoadingState message="Loading class subjects..." />;
+  }
 
   return (
     <div>
@@ -275,7 +282,7 @@ const StaffDetail: FC<iProps> = ({ props }) => {
 };
 
 const MyClassRoomScreen = () => {
-  const { teacherInfo } = useTeacherInfo();
+  const { teacherInfo, isLoading: teacherLoading } = useTeacherInfo();
   const [classInfo, setClassInfo] = useState<any>();
   const { classID } = useParams();
   const [state, setState] = useState<string>(classID || "");
@@ -296,7 +303,7 @@ const MyClassRoomScreen = () => {
     }
   }, [teacherInfo?.classesAssigned, classID, state]);
 
-  const { oneClass } = useReadOneClassInfo(state);
+  const { oneClass, isLoading: classLoading } = useReadOneClassInfo(state);
 
   // useEffect(() => {
   //   readClassInfo(oneClass?.className).then((res: any) => {
@@ -313,6 +320,15 @@ const MyClassRoomScreen = () => {
   useEffect(() => {}, [myClassID]);
 
   const { classStudents } = useClassStudent(oneClass?._id);
+
+  if ((teacherLoading && !teacherInfo) || (state && classLoading && !oneClass)) {
+    return (
+      <div className="text-blue-950">
+        <LittleHeader name="My ClassRoom Details" />
+        <TableLoadingState message="Loading classroom details..." />
+      </div>
+    );
+  }
 
   return (
     <div className="text-blue-950">

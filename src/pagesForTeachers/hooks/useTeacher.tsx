@@ -135,8 +135,8 @@ export const useTeacherInfo = () => {
     };
   }, []);
 
-  const { data: teacherInfo } = useSWR(
-    x,
+  const { data: teacherInfo, isLoading } = useSWR(
+    dataID ? x : null,
 
     () => {
       return viewTeacherDetail(dataID!).then((res: any) => {
@@ -155,7 +155,7 @@ export const useTeacherInfo = () => {
     mutate(newData, false);
   };
 
-  return { teacherInfo };
+  return { teacherInfo, isLoading };
 };
 
 export const useClassSubject = (classID: string) => {
@@ -323,8 +323,12 @@ export const useTeacherStudent = (classID: string) => {
 };
 
 export const useClassStudent = (classID: string) => {
-  const { data: classStudents, mutate } = useSWR(
-    `api/view-all-class-students/${classID}`,
+  const {
+    data: classStudents,
+    isLoading,
+    mutate,
+  } = useSWR(
+    classID ? `api/view-all-class-students/${classID}` : null,
     () => {
       return readClassInfoStudent(classID!).then((res: any) => {
         return res.data;
@@ -332,7 +336,7 @@ export const useClassStudent = (classID: string) => {
     }
   );
 
-  return { classStudents, mutate };
+  return { classStudents, isLoading, mutate };
 };
 
 export const useSujectInfo = (subjectID: string) => {
@@ -976,8 +980,12 @@ export const useMidTestResultPerformance = (quizID: string) => {
     };
   }, []);
 
-  const { data: midTestPerformance, mutate } = useSWR(
-    x,
+  const {
+    data: midTestPerformance,
+    isLoading,
+    mutate,
+  } = useSWR(
+    quizID ? x : null,
     () => {
       return getMidTestPerformance(quizID!).then((res) => {
         return res.data;
@@ -991,11 +999,11 @@ export const useMidTestResultPerformance = (quizID: string) => {
     }
   );
 
-  const handleUpdate = async (newData: any) => {
-    mutate(newData, false);
+  const handleUpdate = async (newData?: any, shouldRevalidate = true) => {
+    return mutate(newData, shouldRevalidate);
   };
 
-  return { midTestPerformance, mutate: handleUpdate };
+  return { midTestPerformance, isLoading, mutate: handleUpdate };
 };
 
 export const useMidTestResultPerformanceData = (
