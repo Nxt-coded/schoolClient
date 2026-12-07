@@ -422,8 +422,8 @@ export const useSchoolClassRMDetail = (classID: string) => {
     };
   }, []);
 
-  const { data: classroom, mutate } = useSWR(
-    `api/view-classrooms/${classID}`,
+  const { data: classroom, isLoading, mutate } = useSWR(
+    classID ? `api/view-classrooms/${classID}` : null,
     () => {
       return getClassroom(classID!).then((res) => {
         return res.data;
@@ -432,7 +432,7 @@ export const useSchoolClassRMDetail = (classID: string) => {
     {
       revalidateOnFocus: false,
       revalidateOnReconnect: false,
-      refreshInterval: 3000,
+      refreshInterval: 0,
       revalidateOnMount: true,
     }
   );
@@ -441,7 +441,7 @@ export const useSchoolClassRMDetail = (classID: string) => {
     mutate(newData, false);
   };
 
-  return { classroom, mutate: handleUpdate };
+  return { classroom, isLoading, mutate: handleUpdate };
 };
 
 export const useSchoolAnnouncement = () => {
@@ -713,7 +713,7 @@ export const useClassSubjects = (classID: string) => {
     {
       revalidateOnFocus: false,
       revalidateOnReconnect: false,
-      refreshInterval: 3000,
+      refreshInterval: 0,
       revalidateOnMount: true,
     }
   );

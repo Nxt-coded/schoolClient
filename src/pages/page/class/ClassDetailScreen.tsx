@@ -62,9 +62,12 @@ const ClassSubjectScreen: FC<{ classroom: any; school: any }> = ({
   school,
 }) => {
   const { classID } = useParams();
-  const { readSubject } = useClassSubjects(classID!);
+  const { readSubject, isLoading } = useClassSubjects(classID!);
+  const subjects = Array.isArray(readSubject)
+    ? readSubject
+    : classroom?.classSubjects;
 
-  if (!classroom || !school) {
+  if (!subjects && (isLoading || !classroom || !school)) {
     return (
       <div className="flex flex-col items-center justify-center p-10">
         <FaSpinner className="animate-spin text-blue-950" size={30} />
@@ -77,9 +80,9 @@ const ClassSubjectScreen: FC<{ classroom: any; school: any }> = ({
 
   return (
     <div className="">
-      {readSubject?.length > 0 ? (
+      {subjects?.length > 0 ? (
         <div className="mt-1 w-full gap-2 grid grid-cols-1 lg:grid-cols-2  xl:grid-cols-3">
-          {readSubject?.map((props: any) => {
+          {subjects?.map((props: any) => {
             const currentTerm = classroom?.presentTerm || school?.presentTerm;
             const currentSession = school?.presentSession;
 
@@ -275,6 +278,7 @@ const ClassDetailScreen = () => {
       }
 
       void mutate(`api/view-class-info/${classID}`);
+      void mutate(`api/view-classrooms/${classID}`);
       toast.success("Subject added successfully");
       handleToggleMenuFalse();
     } catch (error) {

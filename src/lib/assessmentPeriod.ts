@@ -71,3 +71,19 @@ export const matchesCurrentAssessmentPeriod = (
 
   return false;
 };
+
+/**
+ * Checks whether an assessment list from a classroom payload is already populated
+ * with assessment objects (so callers can skip redundant per-subject fetches).
+ */
+export const hasPopulatedAssessments = (assessments: unknown): boolean =>
+  Array.isArray(assessments) &&
+  assessments.every(
+    (item) =>
+      isRecord(item) &&
+      ("term" in item ||
+        "session" in item ||
+        "status" in item ||
+        "startExam" in item ||
+        "startMidTest" in item)
+  );

@@ -22,7 +22,10 @@ import { useClassSubjects } from "../../../pages/hook/useSchoolAuth";
 import { usePDF } from "react-to-pdf";
 import moment from "moment";
 import GenerateAllResult from "../CardTemplate/GenerateAllStudentResult";
-import { matchesCurrentAssessmentPeriod } from "../../../lib/assessmentPeriod";
+import {
+  hasPopulatedAssessments,
+  matchesCurrentAssessmentPeriod,
+} from "../../../lib/assessmentPeriod";
 import TableLoadingState from "../../../components/reUse/TableLoadingState";
 
 interface iProps {
@@ -107,16 +110,18 @@ const SubjectAssessmentBadges: FC<SubjectAssessmentBadgesProps> = ({
   presentTerm,
   presentSession,
 }) => {
+  const examPreloaded = hasPopulatedAssessments(subject?.examination);
+  const midPreloaded = hasPopulatedAssessments(subject?.midTest);
   const {
     examination,
     isLoading: examinationLoading,
     error: examinationError,
-  } = useExamination(subjectID);
+  } = useExamination(examPreloaded ? "" : subjectID);
   const {
     midTest,
     isLoading: midTestLoading,
     error: midTestError,
-  } = useMidTest(subjectID);
+  } = useMidTest(midPreloaded ? "" : subjectID);
 
   const hasExam =
     matchesCurrentAssessmentPeriod(

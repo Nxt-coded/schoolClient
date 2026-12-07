@@ -20,7 +20,10 @@ import { readClassInfo } from "../../api/studentAPI";
 import LittleHeader from "../../../components/layout/LittleHeader";
 import { Link } from "react-router-dom";
 import { useStudentPerfomance } from "@/pagesForTeachers/hooks/useQuizHook";
-import { matchesCurrentAssessmentPeriod } from "../../../lib/assessmentPeriod";
+import {
+  hasPopulatedAssessments,
+  matchesCurrentAssessmentPeriod,
+} from "../../../lib/assessmentPeriod";
 
 interface iProps {
   props?: string;
@@ -34,8 +37,10 @@ const SubjectCard: FC<{ subject: any; dept?: string; classInfo?: any }> = ({
   dept,
   classInfo,
 }) => {
-  const { examination } = useExamination(subject?._id);
-  const { midTest } = useMidTest(subject?._id);
+  const examPreloaded = hasPopulatedAssessments(subject?.examination);
+  const midPreloaded = hasPopulatedAssessments(subject?.midTest);
+  const { examination } = useExamination(examPreloaded ? "" : subject?._id);
+  const { midTest } = useMidTest(midPreloaded ? "" : subject?._id);
   const { studentInfo } = useStudentInfo();
   const { schoolAnnouncement } = useSchoolAnnouncement(studentInfo?.schoolIDs);
 
@@ -261,8 +266,14 @@ const SubjectCardWithCounter: FC<{
   onVisibilityChange,
   onSettledChange,
 }) => {
-  const { examination, isLoading: examLoading } = useExamination(subject?._id);
-  const { midTest, isLoading: midLoading } = useMidTest(subject?._id);
+  const examPreloaded = hasPopulatedAssessments(subject?.examination);
+  const midPreloaded = hasPopulatedAssessments(subject?.midTest);
+  const { examination, isLoading: examLoading } = useExamination(
+    examPreloaded ? "" : subject?._id
+  );
+  const { midTest, isLoading: midLoading } = useMidTest(
+    midPreloaded ? "" : subject?._id
+  );
   const { studentInfo } = useStudentInfo();
   const { schoolAnnouncement } = useSchoolAnnouncement(studentInfo?.schoolIDs);
 

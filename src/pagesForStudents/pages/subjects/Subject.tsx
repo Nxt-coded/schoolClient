@@ -17,16 +17,27 @@ document.title = "view teacher subject";
 
 interface iProp {
   props?: any;
+  subjectData?: any;
   quiz?: boolean;
   midTest?: boolean;
   exam?: boolean;
   teach?: boolean;
 }
 
-const SubjectRecord: FC<iProp> = ({ exam, props, quiz, teach, midTest }) => {
-  const { subjectInfo, isLoading } = useSujectInfo(props);
+const SubjectRecord: FC<iProp> = ({
+  exam,
+  props,
+  subjectData,
+  quiz,
+  teach,
+  midTest,
+}) => {
+  const { subjectInfo: fetchedSubjectInfo, isLoading } = useSujectInfo(
+    subjectData ? "" : props
+  );
+  const subjectInfo = subjectData || fetchedSubjectInfo;
 
-  if (isLoading && !subjectInfo) {
+  if (!subjectData && isLoading && !subjectInfo) {
     return (
       <div className="inline-flex items-center text-slate-400">
         <FaSpinner size={12} className="animate-spin" />
@@ -127,16 +138,16 @@ const MyClassroom: FC = () => {
                   {props.subjectTitle}
                 </div>
                 <div className="w-[150px] border-r text-black font-bold">
-                  <SubjectRecord props={props._id} teach />
+                  <SubjectRecord props={props._id} subjectData={props} teach />
                 </div>
                 <div className="w-[100px] border-r border-l text-black font-bold">
-                  <SubjectRecord props={props._id} quiz />
+                  <SubjectRecord props={props._id} subjectData={props} quiz />
                 </div>
                 <div className="w-[100px] border-r text-black font-bold">
-                  <SubjectRecord props={props._id} midTest />
+                  <SubjectRecord props={props._id} subjectData={props} midTest />
                 </div>
                 <div className="w-[100px] border-r text-black font-bold">
-                  <SubjectRecord props={props._id} exam />
+                  <SubjectRecord props={props._id} subjectData={props} exam />
                 </div>
                 <div className="w-[250px] border-r text-black">
                   no caption yet

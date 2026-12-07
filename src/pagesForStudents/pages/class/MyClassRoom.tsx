@@ -19,7 +19,10 @@ import {
 } from "../../hooks/useStudentHook";
 import LittleHeader from "../../../components/layout/LittleHeader";
 import { Link } from "react-router-dom";
-import { matchesCurrentAssessmentPeriod } from "../../../lib/assessmentPeriod";
+import {
+  hasPopulatedAssessments,
+  matchesCurrentAssessmentPeriod,
+} from "../../../lib/assessmentPeriod";
 import AssessmentBadge from "../../../components/reUse/AssessmentBadge";
 
 interface iProps {
@@ -45,8 +48,10 @@ const AssessmentBadges: FC<{
   subject: SubjectAssessmentData;
   classInfo?: ClassPeriodData;
 }> = ({ subject, classInfo }) => {
-  const { examination } = useExamination(subject?._id);
-  const { midTest } = useMidTest(subject?._id);
+  const examPreloaded = hasPopulatedAssessments(subject?.examination);
+  const midPreloaded = hasPopulatedAssessments(subject?.midTest);
+  const { examination } = useExamination(examPreloaded ? "" : subject?._id);
+  const { midTest } = useMidTest(midPreloaded ? "" : subject?._id);
   const { studentInfo } = useStudentInfo();
   const { schoolAnnouncement } = useSchoolAnnouncement(studentInfo?.schoolIDs);
   const currentTerm =
@@ -179,8 +184,14 @@ const ClassSubjectScreen: FC<iProps & { classInfo?: any; parentLoading?: boolean
 };
 
 const StartTestComp: any = ({ props, subjectID, classInfo }) => {
-  const { examination, isLoading: examLoading } = useExamination(subjectID!);
-  const { midTest, isLoading: midLoading } = useMidTest(subjectID!);
+  const examPreloaded = hasPopulatedAssessments(props?.examination);
+  const midPreloaded = hasPopulatedAssessments(props?.midTest);
+  const { examination, isLoading: examLoading } = useExamination(
+    examPreloaded ? "" : subjectID!
+  );
+  const { midTest, isLoading: midLoading } = useMidTest(
+    midPreloaded ? "" : subjectID!
+  );
   const { studentInfo } = useStudentInfo();
   const { schoolAnnouncement } = useSchoolAnnouncement(studentInfo?.schoolIDs);
 
