@@ -7,12 +7,16 @@ import {
   updateAccountInfo,
   updateSchoolFeeAccountInfo,
   updateSchoolPaymentOptions,
+  updateStrictModeToggle,
+  updateSchoolAdminCode,
 } from "../../api/schoolAPIs";
 import { useSchool, useSchoolData } from "../../hook/useSchoolAuth";
-import toast, { Toaster } from "react-hot-toast";
+import toast from "react-hot-toast";
 import ClipLoader from "react-spinners/ClipLoader";
 import LittleHeader from "../../../components/static/LittleHeader";
-import { MdClose } from "react-icons/md";
+import { MdClose, MdVisibility, MdVisibilityOff } from "react-icons/md";
+import { FaSpinner } from "react-icons/fa6";
+import { mutate } from "swr";
 
 document.title = "School's Profile settings";
 const ThemeScreen = () => {
@@ -20,9 +24,13 @@ const ThemeScreen = () => {
 
   return (
     <div className="w-full">
-      <main className="flex gap-4 items-center mb-2 w-[200%] ">
+      <main className="flex gap-4 items-center mb-2 sm:w-[350%] flex-wrap">
         <div
-          className="cursor-pointer bg-black hover:bg-neutral-900 transition-all duration-300 text-white px-4 py-3 rounded-md"
+          className={`cursor-pointer ${
+            pathName === "accountDetails"
+              ? "bg-black hover:bg-neutral-900"
+              : "bg-blue-950 hover:bg-blue-900"
+          } transition-all duration-300 text-white px-4 py-3 rounded-md`}
           onClick={() => {
             setPathName("accountDetails");
           }}
@@ -30,12 +38,40 @@ const ThemeScreen = () => {
           Account Details
         </div>
         <div
-          className="cursor-pointer bg-blue-950 hover:bg-blue-900 transition-all duration-300 text-white px-4 py-3 rounded-md"
+          className={`cursor-pointer ${
+            pathName === "addPayments"
+              ? "bg-black hover:bg-neutral-900"
+              : "bg-blue-950 hover:bg-blue-900"
+          } transition-all duration-300 text-white px-4 py-3 rounded-md`}
           onClick={() => {
             setPathName("addPayments");
           }}
         >
           Add Payments
+        </div>
+        <div
+          className={`cursor-pointer ${
+            pathName === "strictMode"
+              ? "bg-black hover:bg-neutral-900"
+              : "bg-blue-950 hover:bg-blue-900"
+          } transition-all duration-300 text-white px-4 py-3 rounded-md`}
+          onClick={() => {
+            setPathName("strictMode");
+          }}
+        >
+          Strict Mode
+        </div>
+        <div
+          className={`cursor-pointer ${
+            pathName === "adminCode"
+              ? "bg-black hover:bg-neutral-900"
+              : "bg-blue-950 hover:bg-blue-900"
+          } transition-all duration-300 text-white px-4 py-3 rounded-md`}
+          onClick={() => {
+            setPathName("adminCode");
+          }}
+        >
+          Admin Secret Code
         </div>
       </main>
 
@@ -45,23 +81,36 @@ const ThemeScreen = () => {
           Lorem ipsum dolor sit amet consectetur adipisicing elit. Quisquam
           officia dolorem, consectetur, aspernatur obcaecati beatae error
         </div>
-      ) : (
+      ) : pathName === "addPayments" ? (
         <div className="sm:w-[350%] mb-2 font-semibold italic text-[12px]">
           {" "}
           Lorem ipsum dolor sit, amet consectetur adipisicing elit. Dolor eum
           eveniet atque expedita aut ex nihil maxime dolore perspiciatis
           inventore.{" "}
         </div>
+      ) : pathName === "strictMode" ? (
+        <div className="sm:w-[350%] mb-2 font-semibold italic text-[12px]">
+          {" "}
+          Protect examination subject visibility changes with a randomly generated 4-digit admin special code.
+        </div>
+      ) : (
+        <div className="sm:w-[350%] mb-2 font-semibold italic text-[12px]">
+          {" "}
+          Change your Admin secret code to something memorable for unlocking sensitive school areas.
+        </div>
       )}
-      <div className=" sm:w-[350%]  rounded-lg border h-[550px] text-blue-950 ">
+      <div className="sm:w-[350%] rounded-lg border min-h-[550px] text-blue-950">
         {/* <LittleHeader name={document.title} /> */}
-        <Toaster position="top-center" />
 
         <div>
           {pathName === "accountDetails" ? (
             <AccountDetail />
-          ) : (
+          ) : pathName === "addPayments" ? (
             <AddMorePayments />
+          ) : pathName === "strictMode" ? (
+            <StrictModePanel />
+          ) : (
+            <AdminSecretCodePanel />
           )}
         </div>
       </div>
@@ -411,6 +460,294 @@ const AddMorePayments = () => {
           </div>
         ))}
       </div>
+    </div>
+  );
+};
+
+const StrictModePanel = () => {
+  const { data } = useSchoolData();
+  const [strictModeLoading, setStrictModeLoading] = useState<boolean>(false);
+
+  return (
+    <div className="p-6">
+      <p className="text-[15px] font-medium mb-4">
+        Strict Mode prevents examination subjects from being hidden or made
+        visible to students unless the admin&apos;s special 4-digit code is
+        entered.
+      </p>
+
+      <div className="border-t pt-6">
+        <div className="border rounded-lg p-6 bg-white shadow-sm">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <h3 className="text-base font-semibold text-blue-950">
+                Strict Mode (Exam Visibility Lock)
+              </h3>
+              <p className="text-sm text-gray-500 mt-1">
+                Off by default. Whenever switched on, a new 4-digit admin special
+                code is randomly generated and required to change examination
+                visibility.
+              </p>
+            </div>
+            <div className="flex items-center gap-3 shrink-0">
+              {strictModeLoading && (
+                <FaSpinner className="animate-spin text-blue-950" />
+              )}
+              <button
+                type="button"
+                role="switch"
+                aria-checked={Boolean(data?.strictMode)}
+                aria-label="Toggle Strict Mode"
+                disabled={strictModeLoading}
+                className={`w-14 h-8 flex items-center rounded-full p-1 cursor-pointer transition-colors duration-300 ${
+                  data?.strictMode ? "bg-green-500" : "bg-gray-300"
+                }`}
+                onClick={async () => {
+                  if (strictModeLoading || !data?._id) return;
+                  const nextState = !data?.strictMode;
+                  setStrictModeLoading(true);
+                  try {
+                    const res: any = await updateStrictModeToggle(
+                      data._id,
+                      nextState
+                    );
+                    if (res?.status === 201 || res?.data?.status === 201) {
+                      const updatedSchool = res?.data?.data;
+                      await Promise.all([
+                        mutate(`api/view-school/${data._id}`, updatedSchool, {
+                          revalidate: true,
+                        }),
+                        mutate(
+                          `api/view-school/${data._id}/seconded-data`,
+                          updatedSchool,
+                          { revalidate: true }
+                        ),
+                        mutate(`api/view-announcement/${data._id}`),
+                      ]);
+                      toast.success(
+                        nextState
+                          ? `Strict Mode Enabled (Code: ${
+                              updatedSchool?.strictModeCode || "generated"
+                            })`
+                          : "Strict Mode Disabled"
+                      );
+                    } else {
+                      toast.error("Failed to update Strict Mode");
+                    }
+                  } catch (err) {
+                    toast.error("Failed to update Strict Mode");
+                  } finally {
+                    setStrictModeLoading(false);
+                  }
+                }}
+              >
+                <div
+                  className={`bg-white w-6 h-6 rounded-full shadow-md transform transition-transform duration-300 ${
+                    data?.strictMode ? "translate-x-6" : ""
+                  }`}
+                />
+              </button>
+            </div>
+          </div>
+
+          {data?.strictMode && data?.strictModeCode && (
+            <div className="mt-5 pt-4 border-t border-gray-100 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                  Active 4-Digit Special Code
+                </p>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  A new 4-digit code is randomly generated every time Strict
+                  Mode is switched on.
+                </p>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="px-4 py-1.5 rounded-md bg-blue-50 border border-blue-200 text-blue-950 font-mono text-lg font-bold tracking-[0.25em]">
+                  {data.strictModeCode}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(String(data.strictModeCode));
+                    toast.success("Special code copied");
+                  }}
+                  className="px-3 py-1.5 rounded-md border border-gray-300 text-xs font-semibold text-blue-950 hover:bg-gray-50"
+                >
+                  Copy
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const AdminSecretCodePanel = () => {
+  const { data } = useSchoolData();
+  const [currentCode, setCurrentCode] = useState<string>("");
+  const [newCode, setNewCode] = useState<string>("");
+  const [confirmCode, setConfirmCode] = useState<string>("");
+  const [showCurrentValue, setShowCurrentValue] = useState<boolean>(false);
+  const [saving, setSaving] = useState<boolean>(false);
+
+  const handleUpdateAdminCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!data?._id || saving) return;
+
+    const trimmedCurrent = currentCode.trim();
+    const trimmedNew = newCode.trim();
+    const trimmedConfirm = confirmCode.trim();
+
+    if (!trimmedCurrent) {
+      toast.error("Please enter your present Admin secret code");
+      return;
+    }
+    if (trimmedNew.length < 4) {
+      toast.error("New secret code must be at least 4 characters long");
+      return;
+    }
+    if (trimmedNew !== trimmedConfirm) {
+      toast.error("New secret code and confirmation do not match");
+      return;
+    }
+    if (trimmedNew === trimmedCurrent) {
+      toast.error("New secret code must be different from the current code");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const res: any = await updateSchoolAdminCode(
+        data._id,
+        trimmedNew,
+        trimmedCurrent
+      );
+      if (res?.status === 200 || res?.data?.status === 200) {
+        const updatedSchool = res?.data?.data;
+        await Promise.all([
+          mutate(`api/view-school/${data._id}`, updatedSchool, {
+            revalidate: true,
+          }),
+          mutate(
+            `api/view-school/${data._id}/seconded-data`,
+            updatedSchool,
+            { revalidate: true }
+          ),
+        ]);
+        toast.success(
+          "Admin secret code updated! Remember to use your new code next time.",
+          { duration: 4000 }
+        );
+        setCurrentCode("");
+        setNewCode("");
+        setConfirmCode("");
+      } else {
+        const errMsg =
+          res?.response?.data?.message ||
+          res?.data?.message ||
+          "Failed to update Admin secret code";
+        toast.error(errMsg);
+      }
+    } catch {
+      toast.error("An error occurred while updating Admin secret code");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-gray-200">
+        <div>
+          <h3 className="text-base font-semibold text-blue-950">
+            Change Admin Secret Code
+          </h3>
+          <p className="text-sm text-gray-500 mt-1">
+            Customize your Admin secret code to something easy to remember for
+            unlocking Main Account Setting and Expenditures.
+          </p>
+        </div>
+
+        {data?.adminCode && (
+          <div className="flex items-center gap-2 bg-blue-50 border border-blue-200 rounded-md px-3 py-1.5">
+            <span className="text-xs font-medium text-gray-600">
+              Current Code:
+            </span>
+            <span className="font-mono text-sm font-bold text-blue-950">
+              {showCurrentValue ? data.adminCode : "••••••••"}
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowCurrentValue((prev) => !prev)}
+              className="text-blue-950 hover:text-blue-700 ml-1"
+              aria-label={
+                showCurrentValue ? "Hide secret code" : "Show secret code"
+              }
+            >
+              {showCurrentValue ? (
+                <MdVisibilityOff size={18} />
+              ) : (
+                <MdVisibility size={18} />
+              )}
+            </button>
+          </div>
+        )}
+      </div>
+
+      <form onSubmit={handleUpdateAdminCode} className="mt-6 space-y-4 max-w-2xl">
+        <div>
+          <label className="text-sm font-medium text-gray-700 block mb-1">
+            Current Secret Code <span className="text-red-500">*</span>
+          </label>
+          <Input
+            type="text"
+            placeholder="Enter current Admin secret code"
+            value={currentCode}
+            onChange={(e) => setCurrentCode(e.target.value)}
+            className="w-full h-11 mt-0 ml-0"
+          />
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="text-sm font-medium text-gray-700 block mb-1">
+              New Memorable Secret Code <span className="text-red-500">*</span>
+            </label>
+            <Input
+              type="text"
+              placeholder="e.g. danvic2026 or 4829"
+              value={newCode}
+              onChange={(e) => setNewCode(e.target.value)}
+              className="w-full h-11 mt-0 ml-0"
+            />
+          </div>
+
+          <div>
+            <label className="text-sm font-medium text-gray-700 block mb-1">
+              Confirm New Secret Code <span className="text-red-500">*</span>
+            </label>
+            <Input
+              type="text"
+              placeholder="Re-enter new secret code"
+              value={confirmCode}
+              onChange={(e) => setConfirmCode(e.target.value)}
+              className="w-full h-11 mt-0 ml-0"
+            />
+          </div>
+        </div>
+
+        <div className="pt-2">
+          <Button
+            name={saving ? "Updating..." : "Update Secret Code"}
+            icon={saving ? <FaSpinner className="animate-spin" size={16} /> : undefined}
+            className="bg-blue-950 text-white px-6 py-2.5 rounded-md hover:bg-blue-900 transition-all font-medium"
+            onClick={() => {}}
+            type="submit"
+          />
+        </div>
+      </form>
     </div>
   );
 };

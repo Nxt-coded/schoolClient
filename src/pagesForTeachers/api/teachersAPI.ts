@@ -342,11 +342,15 @@ export const createQuiz = async (
   }
 };
 
-export const startExamination = async (examID: string) => {
+export const startExamination = async (
+  examID: string,
+  strictModeCode?: string
+) => {
   try {
     return await axios
       .patch(`${URL}/start-subject-exam/${examID}`, {
         started: true,
+        ...(strictModeCode ? { strictModeCode } : {}),
       })
       .then((res: any) => {
         return res?.data;
@@ -356,11 +360,15 @@ export const startExamination = async (examID: string) => {
   }
 };
 
-export const stopExamination = async (examID: string) => {
+export const stopExamination = async (
+  examID: string,
+  strictModeCode?: string
+) => {
   try {
     return await axios
       .patch(`${URL}/start-subject-exam/${examID}`, {
         started: false,
+        ...(strictModeCode ? { strictModeCode } : {}),
       })
       .then((res: any) => {
         return res?.data;

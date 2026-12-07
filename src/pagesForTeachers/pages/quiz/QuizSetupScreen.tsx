@@ -38,9 +38,7 @@ import {
   randomizeStopExam,
   randomizeStopMidTest,
   readClassInfo,
-  startExamination,
   startMidTest,
-  stopExamination,
   stopMidTest,
   updateExaminationData,
   updateMidTestData,
@@ -58,6 +56,9 @@ import { useSchoolData } from "@/pages/hook/useSchoolAuth";
 import SubjectClassLabel from "../../components/SubjectClassLabel";
 import { matchesCurrentAssessmentPeriod } from "@/lib/assessmentPeriod";
 import TableLoadingState from "@/components/reUse/TableLoadingState";
+import StrictModeCodeModal, {
+  performExamVisibilityChange,
+} from "@/components/reUse/StrictModeCodeModal";
 
 const QuizSetupScreen = () => {
   const [state, setState] = useState<any>({});
@@ -103,6 +104,27 @@ const QuizSetupScreen = () => {
   const [loadingExam, setLoadingExam] = useState<Boolean>(false);
   const [loadingTest, setLoadingTest] = useState<Boolean>(false);
   const [toggleExam, setToggleExam] = useState<Boolean>(false);
+  const [strictModalOpen, setStrictModalOpen] = useState<boolean>(false);
+
+  const handleVisibilityConfirm = async (code?: string) => {
+    if (!examination?.exam?._id) return;
+    setLoadingExam(true);
+    try {
+      const result = await performExamVisibilityChange({
+        examId: examination.exam._id,
+        subjectID,
+        isCurrentlyVisible: Boolean(examination?.exam?.startExam),
+        strictModeCode: code,
+      });
+      if (result.ok) {
+        setStrictModalOpen(false);
+      } else if (result.requiresStrictCode) {
+        setStrictModalOpen(true);
+      }
+    } finally {
+      setLoadingExam(false);
+    }
+  };
 
   const [selectedQuizId, setSelectedQuizId] = useState<string | null>(null);
 
@@ -672,32 +694,16 @@ const QuizSetupScreen = () => {
                         : "bg-red-500"
                     } text-white px-6 py-3 rounded-md`}
                     onClick={() => {
-                      setLoadingExam(true);
-
-                      const action = examination?.exam?.startExam
-                        ? stopExamination(examination?.exam?._id)
-                        : startExamination(examination?.exam?._id);
-
-                      action
-                        .then(async (res: any) => {
-                          if (res?.status === 200 || res?.status === 201) {
-                            await mutate(`api/view-subject-exam/${subjectID}`);
-                            toast.success(
-                              examination?.exam?.startExam
-                                ? "Examination hidden from students"
-                                : "Examination is now visible to students"
-                            );
-                          } else {
-                            toast.error(
-                              res?.response?.data?.message ||
-                                res?.message ||
-                                "Failed to update examination visibility"
-                            );
-                          }
-                        })
-                        .finally(() => {
-                          setLoadingExam(false);
-                        });
+                      if (loadingExam) return;
+                      const isStrictMode = Boolean(
+                        schoolInfoData?.strictMode ||
+                          schoolAnnouncement?.strictMode
+                      );
+                      if (isStrictMode) {
+                        setStrictModalOpen(true);
+                      } else {
+                        handleVisibilityConfirm();
+                      }
                     }}
                   >
                     {loadingExam ? (
@@ -1459,6 +1465,15 @@ const QuizSetupScreen = () => {
         )}
         </>
       )}
+
+      <StrictModeCodeModal
+        isOpen={strictModalOpen}
+        isCurrentlyVisible={Boolean(examination?.exam?.startExam)}
+        subjectTitle={subjectQuiz?.subjectTitle}
+        loading={Boolean(loadingExam)}
+        onClose={() => setStrictModalOpen(false)}
+        onConfirm={handleVisibilityConfirm}
+      />
 
       <div className="absolute top-0"></div>
     </div>

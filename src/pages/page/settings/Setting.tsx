@@ -1,5 +1,5 @@
 import { FC, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { RiPagesLine } from "react-icons/ri";
 import { HiMiniBuildingOffice2 } from "react-icons/hi2";
 import LittleHeader from "../../../components/layout/LittleHeader";
@@ -191,6 +191,7 @@ const ChangeEnrollmentIDCard = () => {
 
 const SettingScreen: FC = () => {
   document.title = "School's Profile settings";
+  const navigate = useNavigate();
 
   const pathData = [
     {
@@ -246,6 +247,22 @@ const SettingScreen: FC = () => {
   const [resumptionMonth, setResumptionMonth] = useState(new Date());
   const [closesMonth, setClosesMonth] = useState(new Date());
 
+  const handleSecretCodeProceed = (targetUrl: string) => {
+    const trimmed = codeValue.trim();
+    if (!trimmed) {
+      toast.error("Please enter your Admin secret code");
+      return;
+    }
+    if (trimmed === String(data?.adminCode || "").trim()) {
+      toast.success("Access granted! Opening Main Account Setting...");
+      setView(false);
+      setCodeValue("");
+      navigate(targetUrl);
+    } else {
+      toast.error("Incorrect Admin secret code. Please try again.");
+    }
+  };
+
   return (
     <div className="relative min-h-[88vh] text-blue-950 flex flex-col ">
       <LittleHeader name={document.title} />
@@ -299,8 +316,8 @@ const SettingScreen: FC = () => {
                   </div>
 
                   {view && (
-                    <div className="absolute top-0 left-0 backdrop-blur-md h-[99%] w-full rounded-lg flex items-center pt-[200px] flex-col">
-                      <div className="w-[90%] lg:w-[700px] h-[300px] bg-white border rounded-md p-4 flex flex-col shadow-sm">
+                    <div className="absolute top-0 left-0 backdrop-blur-md h-[99%] w-full rounded-lg flex items-center pt-[200px] flex-col z-20">
+                      <div className="w-[90%] lg:w-[700px] min-h-[320px] bg-white border rounded-md p-5 flex flex-col shadow-lg">
                         <div>
                           <h2 className="font-semibold mb-2">
                             Security Measure
@@ -308,7 +325,7 @@ const SettingScreen: FC = () => {
                           <p className="text-[14px] md:text-[16px]">
                             You are about to enter a very sensitive area, as a
                             measure of security, You would be required to
-                            provider your{" "}
+                            provide your{" "}
                             <strong className="font-medium">
                               "Secure Code"
                             </strong>
@@ -316,8 +333,8 @@ const SettingScreen: FC = () => {
                           </p>
                         </div>
                         <div className="flex-1" />
-                        <div className="flex-col flex">
-                          <label className="text-[14px] md:text-[16px] font-semibold mb-3">
+                        <div className="flex-col flex my-3">
+                          <label className="text-[14px] md:text-[16px] font-semibold mb-2">
                             Enter your Admin secret code
                           </label>
                           <Input
@@ -327,7 +344,17 @@ const SettingScreen: FC = () => {
                             onChange={(e) => {
                               setCodeValue(e.target.value);
                             }}
+                            onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                handleSecretCodeProceed(props.url);
+                              }
+                            }}
                           />
+                          <p className="text-xs text-gray-500 mt-1">
+                            Tip: You can customize this code to something easy to remember inside{" "}
+                            <span className="font-semibold text-blue-950">Admin Secret Code</span> once unlocked.
+                          </p>
                         </div>
                         <div className="flex gap-2">
                           <Button
@@ -335,6 +362,7 @@ const SettingScreen: FC = () => {
                             name={"Close"}
                             className=" bg-red-500 text-white"
                             onClick={() => {
+                              setCodeValue("");
                               if (!document.startViewTransition) {
                                 setView(false);
                               } else {
@@ -344,21 +372,12 @@ const SettingScreen: FC = () => {
                               }
                             }}
                           />
-                          {data?.adminCode === codeValue ? (
-                            <Link to={`${props.url}`}>
-                              <Button
-                                icon={<GiPadlock size={30} />}
-                                name={"Proceed"}
-                                className="ml-2 bg-blue-950 "
-                              />
-                            </Link>
-                          ) : (
-                            <Button
-                              icon={<GiPadlock size={30} />}
-                              name={"Proceed"}
-                              className="ml-2 bg-blue-950 "
-                            />
-                          )}
+                          <Button
+                            icon={<GiPadlock size={30} />}
+                            name={"Proceed"}
+                            className="ml-2 bg-blue-950 "
+                            onClick={() => handleSecretCodeProceed(props.url)}
+                          />
                         </div>
                       </div>
                     </div>

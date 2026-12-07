@@ -1,5 +1,5 @@
 document.title = "Welcome Back Dashboard";
-import { Link, Outlet } from "react-router-dom";
+import { Link, Outlet, useNavigate } from "react-router-dom";
 import Button from "../../components/reUse/Button";
 import LittleHeader from "../../components/static/LittleHeader";
 import { useDispatch, useSelector } from "react-redux";
@@ -30,6 +30,7 @@ import { GrAction } from "react-icons/gr";
 
 const HomeScreen = () => {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const showIV = useSelector((state: any) => state.subjectToggled);
   const notice = useSelector((state: any) => state.notice);
   const event = useSelector((state: any) => state.event);
@@ -338,22 +339,27 @@ const HomeScreen = () => {
                   }
                 }}
               />
-              {data?.adminCode === codeValue ? (
-                <Link to={`${"/expenditures"}`}>
-                  <Button
-                    icon={<GiPadlock size={30} />}
-                    name={"Proceed"}
-                    className="ml-2 bg-blue-950 "
-                    onClick={handleDisplayNotice}
-                  />
-                </Link>
-              ) : (
-                <Button
-                  icon={<GiPadlock size={30} />}
-                  name={"Proceed"}
-                  className="ml-2 bg-blue-950 "
-                />
-              )}
+              <Button
+                icon={<GiPadlock size={30} />}
+                name={"Proceed"}
+                className="ml-2 bg-blue-950 "
+                onClick={() => {
+                  const trimmed = codeValue.trim();
+                  if (!trimmed) {
+                    toast.error("Please enter your Admin secret code");
+                    return;
+                  }
+                  if (trimmed === String(data?.adminCode || "").trim()) {
+                    toast.success("Access verified!");
+                    handleDisplayNotice();
+                    setView(false);
+                    setCodeValue("");
+                    navigate("/expenditures");
+                  } else {
+                    toast.error("Incorrect Admin secret code. Please try again.");
+                  }
+                }}
+              />
             </div>
           </div>
         </div>
