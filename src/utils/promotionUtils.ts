@@ -4,6 +4,15 @@ export interface PromotionResult {
   isRepeat: boolean;
 }
 
+export const isThirdTerm = (term?: string | null): boolean => {
+  const normalized = (term || "").trim().toLowerCase();
+  return (
+    normalized === "3rd term" ||
+    normalized === "third term" ||
+    normalized === "3rd"
+  );
+};
+
 /**
  * Calculates promotion status for a student based on school rules.
  * For Cardoso Catholic Secondary School (enrollmentID: 7b92fdb8, email: richardmd44@yahoo.com):

@@ -22,7 +22,7 @@ import { Link, useLocation } from "react-router-dom";
 import html2canvas from "html2canvas";
 import { viewStudentGrade } from "../../../pagesForTeachers/api/teachersAPI";
 import jsPDF from "jspdf";
-import { checkPromotionStatus } from "../../../utils/promotionUtils";
+import { checkPromotionStatus, isThirdTerm } from "../../../utils/promotionUtils";
 
 const PrintReportCard: React.FC = () => {
   const contentRef = useRef<HTMLDivElement>(null);
@@ -567,7 +567,7 @@ const PrintReportCard: React.FC = () => {
           <span className="mx-1">{targetTerm}</span> Student Report
         </h1>
         {/* ===== PROMOTION DECISION BANNER (TOP OF PAGE) ===== */}
-        {(() => {
+        {isThirdTerm(targetTerm || school?.presentTerm) && (() => {
           const percVal = parseFloat(
             targetTerm === "3rd Term"
               ? (() => {
@@ -1145,7 +1145,7 @@ const PrintReportCard: React.FC = () => {
               </main>
 
               {/* Promotion Decision / Recommendation */}
-              {(() => {
+              {isThirdTerm(targetTerm || school?.presentTerm) && (() => {
                 const percVal = parseFloat(
                   targetTerm === "3rd Term"
                     ? (() => {

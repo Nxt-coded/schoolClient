@@ -23,7 +23,7 @@ import jsPDF from "jspdf";
 import { viewStudentGrade } from "../../../pagesForTeachers/api/teachersAPI";
 import toast, { Toaster } from "react-hot-toast";
 import { usePDF } from "react-to-pdf";
-import { checkPromotionStatus } from "../../../utils/promotionUtils";
+import { checkPromotionStatus, isThirdTerm } from "../../../utils/promotionUtils";
 import { useNotes } from "../../../pages/hook/useSchoolAuth";
 
 interface ReportCardTemplateOneProps {
@@ -1104,7 +1104,7 @@ const ReportCardTemplateOne: React.FC<ReportCardTemplateOneProps> = ({
             </div>
 
             {/* Promotion Decision / Recommendation */}
-            {(() => {
+            {isThirdTerm(targetTerm || school?.presentTerm) && (() => {
               const prom = checkPromotionStatus(
                 school,
                 filteredResult,

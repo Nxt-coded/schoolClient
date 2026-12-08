@@ -22,7 +22,7 @@ import { FaSpinner } from "react-icons/fa6";
 import { useParams } from "react-router-dom";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
-import { checkPromotionStatus } from "../../../utils/promotionUtils";
+import { checkPromotionStatus, isThirdTerm } from "../../../utils/promotionUtils";
 
 const TeacherPrintReportCardScreen: React.FC = () => {
   const contentRef = useRef<HTMLDivElement>(null);
@@ -779,7 +779,7 @@ const TeacherPrintReportCardScreen: React.FC = () => {
               </main>
 
               {/* Promotion Decision / Recommendation */}
-              {(() => {
+              {isThirdTerm(school?.presentTerm) && (() => {
                 const percVal = parseFloat(
                   school?.presentTerm === "3rd Term"
                     ? (() => {

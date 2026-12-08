@@ -27,7 +27,7 @@ import {
 import { mutate } from "swr";
 import toast, { Toaster } from "react-hot-toast";
 import Input from "../../components/reUse/Input";
-import { checkPromotionStatus } from "../../../utils/promotionUtils";
+import { checkPromotionStatus, isThirdTerm } from "../../../utils/promotionUtils";
 import {
   useReadMyClassInfoData,
   useReadOneClassInfo,
@@ -201,7 +201,7 @@ const MainStudentRow: FC<iProps> = ({ props, i, oneClass: theClass }) => {
             <div>
               {props?.studentFirstName} {props?.studentLastName}
             </div>
-            {(() => {
+            {isThirdTerm(schoolAnnouncement?.presentTerm) && (() => {
               const prom = checkPromotionStatus(
                 schoolAnnouncement,
                 result?.result || [],

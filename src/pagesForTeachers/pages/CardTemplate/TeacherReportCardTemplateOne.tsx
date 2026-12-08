@@ -22,7 +22,7 @@ import toast, { Toaster } from "react-hot-toast";
 // import { Input } from "@/components/ui/input";
 // import { Label } from "@/components/ui/label";
 import { usePDF } from "react-to-pdf";
-import { checkPromotionStatus } from "../../../utils/promotionUtils";
+import { checkPromotionStatus, isThirdTerm } from "../../../utils/promotionUtils";
 import {
   useReadOneClassInfo,
   useStudentInfo,
@@ -1025,7 +1025,7 @@ const TeacherReportCardTemplateOne: React.FC<ReportCardTemplateOneProps> = ({
             </div>
 
             {/* Promotion Decision / Recommendation */}
-            {(() => {
+            {isThirdTerm(school?.presentTerm) && (() => {
               const prom = checkPromotionStatus(
                 school,
                 filteredResult,

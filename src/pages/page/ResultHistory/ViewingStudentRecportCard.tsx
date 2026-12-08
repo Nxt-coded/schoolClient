@@ -25,7 +25,7 @@ import { Link } from "react-router-dom";
 import { usePDF } from "react-to-pdf";
 import toast, { Toaster } from "react-hot-toast";
 import { FaSpinner } from "react-icons/fa";
-import { checkPromotionStatus } from "../../../utils/promotionUtils";
+import { checkPromotionStatus, isThirdTerm } from "../../../utils/promotionUtils";
 
 const ReportCardDesignAdminScreen: React.FC = () => {
   const contentRef = useRef<HTMLDivElement>(null);
@@ -722,7 +722,7 @@ const ReportCardDesignAdminScreen: React.FC = () => {
             </main>
 
             {/* Promotion Decision / Recommendation */}
-            {(() => {
+            {isThirdTerm(school?.presentTerm) && (() => {
               const percVal = parseFloat(
                 school?.presentTerm === "3rd Term"
                   ? (() => {

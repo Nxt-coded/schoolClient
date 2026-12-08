@@ -20,7 +20,7 @@ import {
   useStudentGrade,
   useTeacherInfo,
 } from "../../../pagesForTeachers/hooks/useTeacher";
-import { checkPromotionStatus } from "../../../utils/promotionUtils";
+import { checkPromotionStatus, isThirdTerm } from "../../../utils/promotionUtils";
 import TableLoadingState from "../../../components/reUse/TableLoadingState";
 
 // Types
@@ -193,14 +193,16 @@ const StudentRow: FC<StudentRowProps & { schoolData?: any }> = ({
       <div className="w-[60px] border-r">{averageScore.toFixed(2)}</div>
       <div className="w-[40px] border-r">{grade}</div>
       <div className="w-[40px] border-r">{propsPositionToString(position)}</div>
-      <div
-        className={`w-[90px] border-r font-bold text-[11px] uppercase ${
-          promotionInfo.isRepeat ? "text-red-600" : "text-green-600"
-        }`}
-        title={promotionInfo.reason}
-      >
-        {promotionInfo.status}
-      </div>
+      {isThirdTerm(schoolData?.presentTerm) && (
+        <div
+          className={`w-[90px] border-r font-bold text-[11px] uppercase ${
+            promotionInfo.isRepeat ? "text-red-600" : "text-green-600"
+          }`}
+          title={promotionInfo.reason}
+        >
+          {promotionInfo.status}
+        </div>
+      )}
     </div>
   );
 };
@@ -481,7 +483,9 @@ const BroadSheetReportCardApproved: FC = () => {
           <RotatedHeader text="Total Points" width="w-[60px]" />
           <RotatedHeader text="Grade" width="w-[40px]" />
           <RotatedHeader text="Position" width="w-[40px]" />
-          <RotatedHeader text="Decision" width="w-[90px]" />
+          {isThirdTerm(data?.data?.presentTerm || data?.presentTerm) && (
+            <RotatedHeader text="Decision" width="w-[90px]" />
+          )}
         </div>
 
         {/* Student Rows */}
