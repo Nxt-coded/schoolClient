@@ -19129,8 +19129,8 @@ const fmt = Object.freeze(
       { value: "Module" },
     ),
   ),
-  Ot = "https://schoolserver-wrpc.onrender.com/api",
-  Zye = "https://schoolserver-wrpc.onrender.com",
+  Ot = "http://localhost:2244/api",
+  Zye = "http://localhost:2244",
   Amt = async (e, t) => {
     try {
       return await Re.patch(`${Ot}/change-school-team-info/${e}`, t).then(
@@ -20273,7 +20273,7 @@ const fmt = Object.freeze(
       return n;
     }
   },
-  sn = "https://schoolserver-wrpc.onrender.com/api",
+  sn = "http://localhost:2244/api",
   Dxe = async (e) => {
     try {
       return await Re.get(`${sn}/view-subject-mid-test/${e}`).then(
@@ -45923,7 +45923,7 @@ var fCe = ({
     );
   },
   lr = Ha;
-const Dn = "https://schoolserver-wrpc.onrender.com/api",
+const Dn = "http://localhost:2244/api",
   Z1t = async (e) => {
     try {
       return await Re.post(`${Dn}/find-student`, { enrollmentID: e }).then(
@@ -161536,7 +161536,7 @@ const mpt = (e) =>
           ],
         });
   },
-  rB = "https://schoolserver-wrpc.onrender.com/api",
+  rB = "http://localhost:2244/api",
   ypt = async () => {
     try {
       return await Re.get(`${rB}/teach-subject/`).then((e) =>
