@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Input from "../../../components/reUse/Input";
 import LittleHeader from "../../../components/static/LittleHeader";
 import Button from "../../../components/reUse/Button";
@@ -21,36 +21,49 @@ const AddStudent = () => {
   const [gender, setGender] = useState<string>("Male");
 
   const [loading, setLoading] = useState<boolean>(false);
+  const submittingRef = useRef<boolean>(false);
 
   const { data } = useSchoolData();
   const { schoolClassroom } = useSchoolClassRM();
 
   const handleStudentCreation = () => {
+    if (loading || submittingRef.current) return;
+    if (!name.trim() || !lastName.trim() || !assignedClass) {
+      toast.error("Please enter student first name, last name, and assigned class");
+      return;
+    }
+
+    submittingRef.current = true;
     setLoading(true);
     createSchoolStudent(data?._id, {
-      studentLastName: lastName,
-      studentFirstName: name,
-      studentAddress: location,
+      studentLastName: lastName.trim(),
+      studentFirstName: name.trim(),
+      studentAddress: location.trim(),
       classAssigned: assignedClass.toLocaleUpperCase(),
       gender,
     })
       .then((res: any) => {
-        if (res.status === 201) {
+        if (res?.status === 201) {
           mutate(`api/read-student/${data?._id}`);
-          setLoading(false);
           toast.success("student registered successful");
           dispatch(displayDelay(false));
           const timing = setTimeout(() => {
             dispatch(displayStudent(false));
-
             clearTimeout(timing);
           }, 500);
         } else {
-          setLoading(false);
-          toast.error(`${res.response.data.message}`);
+          toast.error(
+            res?.response?.data?.message || "Failed to register student"
+          );
         }
       })
-      .catch(() => console.error());
+      .catch(() => {
+        toast.error("Failed to register student");
+      })
+      .finally(() => {
+        submittingRef.current = false;
+        setLoading(false);
+      });
   };
 
   return (
@@ -165,6 +178,7 @@ const AddStudent = () => {
 
           <div className="w-full flex justify-center">
             <Button
+              disabled={loading}
               name={
                 loading ? (
                   <div className="flex gap-2 items-center">
@@ -175,7 +189,9 @@ const AddStudent = () => {
                   "Register Student"
                 )
               }
-              className="w-full mx-0 bg-blue-950 py-4"
+              className={`w-full mx-0 bg-blue-950 py-4 ${
+                loading ? "opacity-60 cursor-not-allowed" : ""
+              }`}
               onClick={handleStudentCreation}
             />
           </div>
